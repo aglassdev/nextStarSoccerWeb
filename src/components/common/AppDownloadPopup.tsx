@@ -3,6 +3,26 @@ import { useLocation } from 'react-router-dom';
 
 const STORAGE_KEY = 'nss_app_popup_shown';
 
+const APP_STORE_BADGE = '/assets/images/badge-app-store.svg';
+const GOOGLE_PLAY_BADGE = '/assets/images/badge-google-play.png';
+
+const loadImage = (src: string) =>
+    new Promise<void>((resolve) => {
+        const img = new Image();
+        img.onload = img.onerror = () => resolve();
+        img.src = src;
+    });
+
+// The popup opens in its final layout: the bold heading font (nothing else on
+// the home page uses it, so it isn't downloaded yet) and the store badges are
+// fetched during the delay, instead of swapping in after it's on screen.
+const assetsReady = () =>
+    Promise.all([
+        document.fonts?.load('700 20px "LT Wave"').catch(() => undefined),
+        loadImage(APP_STORE_BADGE),
+        loadImage(GOOGLE_PLAY_BADGE),
+    ]);
+
 const AppDownloadPopup = () => {
     const [visible, setVisible] = useState(false);
     const { pathname } = useLocation();
@@ -11,11 +31,16 @@ const AppDownloadPopup = () => {
         // Not on pages for people who already have an account.
         if (/^\/(admin|account|coach|signin|user|checkout)(\/|$)/.test(pathname)) return;
         if (sessionStorage.getItem(STORAGE_KEY)) return;
-        const timer = setTimeout(() => {
+        let cancelled = false;
+        const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+        // At least 1.5s after the page opens; on a very slow connection, open
+        // anyway after 5s (the badges keep their size, so only the font could change).
+        Promise.all([wait(1500), Promise.race([assetsReady(), wait(5000)])]).then(() => {
+            if (cancelled) return;
             setVisible(true);
             sessionStorage.setItem(STORAGE_KEY, '1');
-        }, 1500);
-        return () => clearTimeout(timer);
+        });
+        return () => { cancelled = true; };
     }, [pathname]);
 
     if (!visible) return null;
@@ -29,12 +54,6 @@ const AppDownloadPopup = () => {
                 className="bg-[#111] border border-white/10 rounded-2xl p-8 max-w-sm w-full text-center shadow-2xl"
                 onClick={(e) => e.stopPropagation()}
             >
-                <img
-                    src="/assets/images/nss-icon.png"
-                    alt="Next Star Soccer"
-                    className="w-16 h-16 mx-auto mb-5 rounded-2xl"
-                    onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
-                />
                 <h2 className="text-white text-xl font-bold mb-2 leading-snug">
                     Get The Full Next Star Experience
                 </h2>
@@ -48,8 +67,10 @@ const AppDownloadPopup = () => {
                         rel="noopener noreferrer"
                     >
                         <img
-                            src="/assets/images/badge-app-store.svg"
+                            src={APP_STORE_BADGE}
                             alt="Download on the App Store"
+                            width={108}
+                            height={36}
                             className="h-9 w-auto"
                         />
                     </a>
@@ -59,8 +80,10 @@ const AppDownloadPopup = () => {
                         rel="noopener noreferrer"
                     >
                         <img
-                            src="/assets/images/badge-google-play.png"
+                            src={GOOGLE_PLAY_BADGE}
                             alt="Get it on Google Play"
+                            width={121}
+                            height={36}
                             className="h-9 w-auto"
                         />
                     </a>

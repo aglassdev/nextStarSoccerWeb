@@ -12,12 +12,6 @@ const CreateAccountModal = ({ onClose, legacy = false }: { onClose: () => void; 
       className="bg-[#111] border border-white/10 rounded-2xl p-8 max-w-sm w-full text-center shadow-2xl font-lt-wave"
       onClick={(e) => e.stopPropagation()}
     >
-      <img
-        src="/assets/images/nss-icon.png"
-        alt="Next Star Soccer"
-        className="w-16 h-16 mx-auto mb-5 rounded-2xl"
-        onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
-      />
       <h2 className="text-white text-xl font-bold mb-2 leading-snug">
         {legacy ? 'Get Started with Next Star' : 'Create your account in the app'}
       </h2>
@@ -29,10 +23,10 @@ const CreateAccountModal = ({ onClose, legacy = false }: { onClose: () => void; 
       <p className="text-gray-600 text-xs mb-7">Available on iOS and Android</p>
       <div className="flex justify-center items-center gap-4">
         <a href="https://apps.apple.com/us/app/next-star-soccer/id6754170423" target="_blank" rel="noopener noreferrer">
-          <img src="/assets/images/badge-app-store.svg" alt="Download on the App Store" className="h-9 w-auto" />
+          <img src="/assets/images/badge-app-store.svg" alt="Download on the App Store" width={108} height={36} className="h-9 w-auto" />
         </a>
         <a href="https://play.google.com/store/apps/details?id=com.nextstarsoccer.nextstar&hl=en_US" target="_blank" rel="noopener noreferrer">
-          <img src="/assets/images/badge-google-play.png" alt="Get it on Google Play" className="h-9 w-auto" />
+          <img src="/assets/images/badge-google-play.png" alt="Get it on Google Play" width={121} height={36} className="h-9 w-auto" />
         </a>
       </div>
       {!legacy && <div className="mt-7 pt-5 border-t border-white/[0.08] space-y-2 text-sm">
