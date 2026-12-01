@@ -10,6 +10,7 @@ nothing changes for visitors until the domain is switched (step 5).
 | QuickBooks connect + payment notices | `quickbooks-sync` at **https://nss-quickbooks.nyc.appwrite.run** (`GET /callback`, `POST /webhook`). It also accepts the old `/api/quickbooks/*` proxy until that is deleted. |
 | Status page data | `service-status` at **https://nss-status.nyc.appwrite.run** (open CORS). The status page reads it first, then the old `/api/status`. |
 | The site on Appwrite | Site **`nss-web`** (React, static, `npm ci` → `npm run build` → `./dist`, fallback `index.html`), with the 25 `VITE_*` production variables copied from Vercel. Preview: **https://nextstarsoccer.appwrite.network** (deployed by hand for now; builds in ~3 min). |
+| Analytics | Appwrite Analytics property **`nss-web`** ("Next Star Soccer", Appwrite console → Analytics), started in `src/services/analytics.ts`. Counts pageviews, outbound links, scroll depth and engagement time on `www.nextstarsoccer.com` and `nextstarsoccer.com` only; no cookies, signed-in users not identified. Runs on Vercel now and on Appwrite after the switch, so the data has no gap. **Leave Sites → `nss-web` → Settings → Web analytics off**: it would add a second tracker and count every visit twice. Added Nov 30. |
 | Site videos | Streamed from the Storage **videos** bucket (`src/constants/siteVideos.ts`): web-ready copies `site-hero-1080`, `site-hero-720`, `site-fundamentals`, `coach-<slug>-<n>`. Taken out of `public/`, so a deploy is ~309 MB on Appwrite instead of 1.44 GB. Live on Vercel since Nov 19. |
 
 ## Still to do
@@ -66,7 +67,7 @@ Copy **every** other record too (DKIM for Amazon SES or Google, anything else), 
 
 ### 6. Clean up (after the switch)
 Delete `api/` and `vercel.json`, remove `@vercel/analytics` and `@vercel/speed-insights`
-(imported in `src/App.tsx`), then cancel Vercel Pro. Consider Appwrite's deployment retention
+(imported in `src/App.tsx`; Appwrite Analytics replaces them), then cancel Vercel Pro. Consider Appwrite's deployment retention
 setting (Sites → `nss-web` → Settings): every deploy is ~309 MB of storage, kept 30 days.
 
 ## Videos

@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import App from './App.tsx';
 import ErrorBoundary from './components/ErrorBoundary.tsx';
 import { startSitePreload } from './utils/sitePreload';
+import { startAnalytics } from './services/analytics';
 import './index.css';
 import './styles/admin-light.generated.css';
 
@@ -21,6 +22,9 @@ requiredEnvVars.forEach(envVar => {
   const exists = !!import.meta.env[envVar];
   console.log(`${exists ? '✅' : '❌'} ${envVar}: ${exists ? 'Set' : 'Missing'}`);
 });
+
+// Started once, outside React, so StrictMode's double mount can't start it twice.
+startAnalytics();
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
