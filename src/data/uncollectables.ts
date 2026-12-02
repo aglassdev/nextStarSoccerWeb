@@ -47,26 +47,6 @@ export const UNCOLLECTABLES: Uncollectable[] = [
     ]
   },
   {
-    "name": "Diego Vargas",
-    "parent": null,
-    "status": "emails",
-    "tags": [
-      "No child set up"
-    ],
-    "comment": null,
-    "hint": null,
-    "hasAccount": true,
-    "sessions": [
-      {
-        "date": "2026-06-24",
-        "time": "5:30 PM",
-        "title": "Evening Group Training",
-        "billed": "paid",
-        "amount": 0
-      }
-    ]
-  },
-  {
     "name": "Nany Lopez",
     "parent": null,
     "status": "emails",
@@ -89,22 +69,6 @@ export const UNCOLLECTABLES: Uncollectable[] = [
         "date": "2026-06-24",
         "time": "9:00 AM",
         "title": "Summer Camp, Pro/College Group"
-      }
-    ]
-  },
-  {
-    "name": "Liam Freeman",
-    "parent": null,
-    "status": "none",
-    "tags": [],
-    "comment": null,
-    "hint": "Liam Friedman (parent Jennifer Friedman); confirmed by the admin 12/1. No outstanding bill to add it to yet",
-    "hasAccount": true,
-    "sessions": [
-      {
-        "date": "2026-06-20",
-        "time": "10:00",
-        "title": "Morning Group Training"
       }
     ]
   },
@@ -232,24 +196,6 @@ export const UNCOLLECTABLES: Uncollectable[] = [
         "date": "2026-08-10",
         "time": "8:00 AM",
         "title": "Summer Camp, Youth Group"
-      }
-    ]
-  },
-  {
-    "name": "Lulu Tate",
-    "parent": null,
-    "status": "none",
-    "tags": [],
-    "comment": null,
-    "hint": null,
-    "hasAccount": true,
-    "sessions": [
-      {
-        "date": "2026-08-24",
-        "time": "8:00 AM",
-        "title": "Summer Camp",
-        "billed": "billed",
-        "amount": 60
       }
     ]
   },
@@ -397,102 +343,6 @@ export const UNCOLLECTABLES: Uncollectable[] = [
     "hint": null,
     "hasAccount": false,
     "sessions": []
-  },
-  {
-    "name": "Brielle Pinnix",
-    "parent": "Amir Pinnix",
-    "status": "contacted",
-    "tags": [],
-    "comment": null,
-    "hint": null,
-    "hasAccount": true,
-    "sessions": [
-      {
-        "date": "2026-04-17",
-        "time": null,
-        "title": "Evening Group",
-        "billed": "billed",
-        "amount": 50
-      }
-    ]
-  },
-  {
-    "name": "Archie Mothershead",
-    "parent": "Eric Mothershead",
-    "status": "contacted",
-    "tags": [
-      "Charge Henry"
-    ],
-    "comment": "Billed on Henry's bill where marked billed",
-    "hint": null,
-    "hasAccount": true,
-    "sessions": [
-      {
-        "date": "2026-06-19",
-        "time": "10:00 AM",
-        "title": "Summer Camp, Youth Group"
-      },
-      {
-        "date": "2026-06-30",
-        "time": "5:30 PM",
-        "title": "Evening Group Training"
-      },
-      {
-        "date": "2026-07-28",
-        "time": "5:30 PM",
-        "title": "Evening Group Training"
-      },
-      {
-        "date": "2026-08-13",
-        "time": "17:30",
-        "title": "Evening Group Training"
-      },
-      {
-        "date": "2026-08-23",
-        "time": "10:00 AM",
-        "title": "Morning Group Training"
-      },
-      {
-        "date": "2026-08-30",
-        "time": "10:00 AM",
-        "title": "Morning Group Training"
-      },
-      {
-        "date": "2026-11-04",
-        "time": "5:30 PM",
-        "title": "Group Training",
-        "billed": "billed",
-        "amount": 50
-      },
-      {
-        "date": "2026-11-25",
-        "time": "12:30 PM",
-        "title": "Fall Camp, Youth Group",
-        "billed": "billed",
-        "amount": 60
-      }
-    ]
-  },
-  {
-    "name": "Wells Boulanger",
-    "parent": "Jessica Boulanger",
-    "status": "contacted",
-    "tags": [],
-    "comment": null,
-    "hint": null,
-    "hasAccount": true,
-    "sessions": [
-      {
-        "date": "2026-04-07",
-        "time": null,
-        "title": "Private Clinic"
-      },
-      {
-        "date": "2026-04-09",
-        "time": null,
-        "title": "Group"
-      }
-    ]
   },
   {
     "name": "Zion Juarez",
@@ -742,31 +592,6 @@ export const UNCOLLECTABLES: Uncollectable[] = [
     ]
   },
   {
-    "name": "Gian Carlos Rupaylla",
-    "parent": "Carlos Rupaylla",
-    "status": "contacted",
-    "tags": [],
-    "comment": null,
-    "hint": null,
-    "hasAccount": true,
-    "sessions": [
-      {
-        "date": "2026-06-09",
-        "time": "5:30 PM",
-        "title": "Evening Group Training",
-        "billed": "billed",
-        "amount": 50
-      },
-      {
-        "date": "2026-07-24",
-        "time": "5:30 PM",
-        "title": "Next Star x Nike Evening Group Training",
-        "billed": "paid",
-        "amount": 50
-      }
-    ]
-  },
-  {
     "name": "Noah & Taym Alaeddin",
     "parent": "Fadi Alaeddin",
     "status": "contacted",
@@ -786,49 +611,6 @@ export const UNCOLLECTABLES: Uncollectable[] = [
         "date": "2026-04-25",
         "time": null,
         "title": "Two Person Training"
-      }
-    ]
-  },
-  {
-    "name": "Avigail Torrico-Gutierrez",
-    "parent": "Gisselle Gutierrez",
-    "status": "willContact",
-    "tags": [],
-    "comment": null,
-    "hint": null,
-    "hasAccount": true,
-    "sessions": [
-      {
-        "date": "2026-07-15",
-        "time": "8:00 AM",
-        "title": "Summer Camp, Youth Group",
-        "billed": "billed",
-        "amount": 60
-      },
-      {
-        "date": "2026-07-23",
-        "time": "9:00 AM",
-        "title": "Next Star x Nike Summer Camp, Half Day",
-        "billed": "billed",
-        "amount": 80
-      }
-    ]
-  },
-  {
-    "name": "Esther Torrico-Gutierrez",
-    "parent": "Gisselle Gutierrez",
-    "status": "willContact",
-    "tags": [],
-    "comment": null,
-    "hint": null,
-    "hasAccount": true,
-    "sessions": [
-      {
-        "date": "2026-07-15",
-        "time": "8:00 AM",
-        "title": "Summer Camp, Youth Group",
-        "billed": "billed",
-        "amount": 60
       }
     ]
   },
@@ -855,24 +637,6 @@ export const UNCOLLECTABLES: Uncollectable[] = [
         "date": "2026-07-10",
         "time": "9:00 AM",
         "title": "Next Star x Nike Summer Camp, Half Day"
-      }
-    ]
-  },
-  {
-    "name": "Savannah Urban",
-    "parent": "Blake Urban",
-    "status": "willContact",
-    "tags": [],
-    "comment": null,
-    "hint": null,
-    "hasAccount": true,
-    "sessions": [
-      {
-        "date": "2026-07-12",
-        "time": "15:00",
-        "title": "Evening Group Training (Attacking Focus)",
-        "billed": "billed",
-        "amount": 50
       }
     ]
   },
@@ -1252,18 +1016,6 @@ export const UNKNOWN_ATTENDEES: UnknownAttendee[] = [
     "comment": "Don't know",
     "count": 1,
     "sessions": []
-  },
-  {
-    "label": "Keegan",
-    "comment": "First name only",
-    "count": 1,
-    "sessions": [
-      {
-        "date": "2026-06-04",
-        "time": "10:00 AM",
-        "title": "Summer Camp, Pro/College Group"
-      }
-    ]
   },
   {
     "label": "Calypso",
