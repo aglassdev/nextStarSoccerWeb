@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import Navigation from '../components/layout/Navigation';
 import Footer from '../components/layout/Footer';
 import { useAuth } from '../contexts/AuthContext';
-import { camps, campHasEnded, type Camp, type CampDay, type CampLocation } from '../constants/campsData';
+import { camps, campHasEnded, openCheckoutWeeks, type Camp, type CampDay, type CampLocation } from '../constants/campsData';
 import { withPageImages } from '../hooks/usePageImages';
 
 // A camp's page, MICHELIN Guide style: breadcrumb, three photos across, then
@@ -298,6 +298,23 @@ const RegisterCard = ({ camp }: { camp: Camp }) => {
       </span>
     );
     note = 'This camp has finished.';
+  } else if (camp.registerType === 'web' && camp.checkoutWeeks) {
+    // Sold a week at a time: a button per week that hasn't finished.
+    const weeks = openCheckoutWeeks(camp);
+    action = weeks.length ? (
+      <div className="flex flex-col items-center gap-3">
+        {weeks.map((w) => (
+          <button key={w.checkoutId} type="button" onClick={() => navigate(`/checkout/camp/${w.checkoutId}`)} className={button}>
+            Register · {w.label}
+          </button>
+        ))}
+      </div>
+    ) : (
+      <span className="inline-block bg-white/10 text-white/40 text-[13px] font-semibold uppercase tracking-[0.08em] px-7 py-3.5 rounded-[4px]">
+        Weekday registration closed
+      </span>
+    );
+    note = `${user ? 'Pay online, or register in the Next Star app.' : "You'll sign in to your Next Star account to register."} Weekend sessions are signed up for in the Next Star app.`;
   } else if (camp.registerType === 'web') {
     // An account is required (no guest checkout): signed-out visitors sign in first, then land in checkout.
     action = (

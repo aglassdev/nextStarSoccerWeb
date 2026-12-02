@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import Navigation from '../components/layout/Navigation';
 import Footer from '../components/layout/Footer';
-import { camps, campHasEnded, type Camp } from '../constants/campsData';
+import { camps, campHasEnded, openCheckoutWeeks, type Camp } from '../constants/campsData';
 import { withPageImages } from '../hooks/usePageImages';
 
 // The camps as a grid of cards, MICHELIN Guide style: the photo with a chip
@@ -23,7 +23,8 @@ const PhotosIcon =({ className = 'w-5 h-5' }: { className?: string }) => (
 );
 
 const CampCard = ({ camp }: { camp: Camp }) => {
-  const bookable = camp.registerType === 'web' && !campHasEnded(camp);
+  const bookable =
+    camp.registerType === 'web' && !campHasEnded(camp) && (!camp.checkoutWeeks || openCheckoutWeeks(camp).length > 0);
   return (
     <Link
       to={`/services/camps/${camp.slug}`}

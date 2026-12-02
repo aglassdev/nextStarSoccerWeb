@@ -11,7 +11,7 @@ import {
 } from '../services/payment/paymentApi';
 import { paymentIntentIdFromSecret, getParentChildren, ClinicPlayerRef } from '../services/clinicRegistration';
 import { CampGroup, CampQuote, quoteCamp, registerCamp } from '../services/campRegistration';
-import { Camp, camps, campHasEnded } from '../constants/campsData';
+import { Camp, campForCheckout, campHasEnded } from '../constants/campsData';
 import { formatCents } from '../constants/videoAnalysis';
 import { friendlyPaymentError } from '../services/payment/paymentErrors';
 import { PAYMENTS_PATH, SIGN_IN_PATH } from '../constants/features';
@@ -621,7 +621,7 @@ const CampCheckoutPage = () => {
   const { campId } = useParams<{ campId: string }>();
   const { user, logout } = useAuth();
   const [done, setDone] = useState<DoneResult | null>(null);
-  const camp = camps.find((c) => c.registerType === 'web' && c.checkoutId === campId);
+  const camp = campForCheckout(campId);
 
   return (
     <div className="min-h-screen bg-[#F4F2EE]">

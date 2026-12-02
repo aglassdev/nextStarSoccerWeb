@@ -54,6 +54,11 @@ export interface Camp {
   nikeUrl?: string;
   /** registerType 'web': the camp id the checkout and register-clinic know it by. */
   checkoutId?: string;
+  /**
+   * registerType 'web', several weeks: one checkout per week instead of
+   * checkoutId (register-clinic prices and signs up each week separately).
+   */
+  checkoutWeeks?: { label: string; checkoutId: string; weekLabel: string; endDate: string }[];
   /** Last camp day (YYYY-MM-DD, Eastern); registration closes after it. */
   endDate?: string;
   /** Week shown in checkout, e.g. "November 23 – 27, 2026". */
@@ -304,35 +309,92 @@ export const camps: Camp[] = [
     endDate: '2026-04-03',
   },
   {
-    // The app's WinterCampScreen.
+    // Same camp as the app's WinterCampScreen. Weekdays are sold a week at a
+    // time (prices and calendar events in register-clinic's CAMPS); the
+    // weekend sessions are signed up for one at a time in the app.
     id: 'winter',
     slug: 'winter',
     name: 'Next Star Winter Camp',
     isNike: false,
-    photos: [collage(8), collage(2), collage(10)],
-    heroDateRange: 'December 22, 2025 – January 2, 2026',
+    photos: ['/assets/images/winter-camp-2026.jpg', collage(2), collage(10)],
+    heroDateRange: 'December 21, 2026 – January 3, 2027',
     location: {
       name: 'Lewinsville Park',
       address: '1659 Chain Bridge Rd, McLean, VA 22101',
       city: 'McLean, VA',
     },
-    weeks: [
-      { label: 'Week 1', dates: 'December 22 – December 26' },
-      { label: 'Week 2', dates: 'December 29 – January 2' },
+    moreLocations: [
+      {
+        name: 'Walt Whitman High School',
+        address: '7100 Whittier Blvd, Bethesda, MD 20817',
+        city: 'Bethesda, MD',
+      },
     ],
-    sessions: [{ label: 'All levels', time: '10:00 AM – 12:00 PM' }],
-    priceSummary: '$50 / day',
-    pricing: 'Individual Day: $50 / day\nCancellation and rebooking available',
+    weeks: [
+      { label: 'Week 1', dates: 'December 21 – December 27' },
+      { label: 'Week 2', dates: 'December 28 – January 3' },
+    ],
+    // Shown under each group in checkout (weekdays). The day-by-day schedule is below.
+    sessions: [
+      { label: 'Youth Group', time: 'Weekdays 9:00 – 11:00 AM, Lewinsville Park', key: 'youth' },
+      { label: 'Pro/College Group', time: 'Weekdays 10:00 AM – 12:00 PM, Lewinsville Park', key: 'college' },
+    ],
+    // Every day but Christmas Day.
+    schedule: [
+      '2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24', '2026-12-26', '2026-12-27',
+      '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03',
+    ].map((date) => {
+      const weekend = [0, 6].includes(new Date(`${date}T12:00:00Z`).getUTCDay());
+      return {
+        date,
+        groups: weekend
+          ? [
+              { label: 'Youth Group', time: '10:00 AM – 12:00 PM', place: 'Walt Whitman High School' },
+              { label: 'Pro/College Group', time: '10:00 AM – 12:00 PM', place: 'Walt Whitman High School' },
+            ]
+          : [
+              { label: 'Youth Group', time: '9:00 – 11:00 AM', place: 'Lewinsville Park' },
+              { label: 'Pro/College Group', time: '10:00 AM – 12:00 PM', place: 'Lewinsville Park' },
+            ],
+      };
+    }),
+    priceSummary: '$250 / week · $60 / day',
+    pricing:
+      'Full Week (Mon–Fri): $250\nIndividual Day: $60 / day (drop-in)\nWeekend sessions: $50 each, sign up in the Next Star app\nNo camp on Christmas Day\nCancellation and rebooking available',
     pricingNote: 'Ages 6-21 · Coed · All skill levels',
     description:
-      "Brave the cold and join us at our Winter Camp at Lewinsville Park in McLean, VA. Under Howard Men's Soccer Coach Phillip Gyau and Next Star Soccer Director Paul Torres, campers will get to learn, practice, improve, and have fun. Our curriculum is simple but proven, allowing every camper, no matter their age or skill level, to learn and continue to progress. We look forward to seeing you!",
+      "Brave the cold and join us at our Winter Camp, weekdays at Lewinsville Park in McLean, VA and weekends at Walt Whitman High School in Bethesda, MD. Under Howard Men's Soccer Coach Phillip Gyau and Next Star Soccer Director Paul Torres, campers will get to learn, practice, improve, and have fun. Our curriculum is simple but proven, allowing every camper, no matter their age or skill level, to learn and continue to progress. We look forward to seeing you!",
     itemsToBring:
-      'Athletic clothing, soccer cleats (no metal studs), soccer ball, shin guards (optional), water bottle, sunblock, gym bag or backpack.',
-    registerType: 'in-app',
-    endDate: '2026-01-02',
+      'Athletic clothing, soccer cleats (no metal studs), soccer ball, shin guards (optional), water bottle, gym bag or backpack.',
+    registerType: 'web',
+    checkoutWeeks: [
+      { label: 'Week 1 · Dec 21 – 24', checkoutId: 'winter-camp-2026-week-1', weekLabel: 'December 21 – 24, 2026', endDate: '2026-12-24' },
+      { label: 'Week 2 · Dec 28 – Jan 1', checkoutId: 'winter-camp-2026-week-2', weekLabel: 'December 28, 2026 – January 1, 2027', endDate: '2027-01-01' },
+    ],
+    endDate: '2027-01-03',
   },
 ];
 
 /** True once a camp's last day has passed (Eastern time). */
 export const campHasEnded = (camp: Camp) =>
   !!camp.endDate && new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }) > camp.endDate;
+
+/**
+ * The camp a website checkout id is for. A camp sold a week at a time comes
+ * back as that week: its checkoutId, weekLabel and endDate.
+ */
+export const campForCheckout = (checkoutId?: string): Camp | undefined => {
+  for (const camp of camps) {
+    if (camp.registerType !== 'web') continue;
+    if (camp.checkoutId && camp.checkoutId === checkoutId) return camp;
+    const week = camp.checkoutWeeks?.find((w) => w.checkoutId === checkoutId);
+    if (week) return { ...camp, checkoutId: week.checkoutId, weekLabel: week.weekLabel, endDate: week.endDate };
+  }
+  return undefined;
+};
+
+/** Week checkouts still open (Eastern time). */
+export const openCheckoutWeeks = (camp: Camp) => {
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+  return (camp.checkoutWeeks ?? []).filter((w) => today <= w.endDate);
+};
