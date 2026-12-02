@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import type { PayoutRow, SessionRow } from '../../../services/coachPayouts';
 import StatementsPanel from './StatementsPanel';
 import {
@@ -216,6 +216,12 @@ export default function CoachPayoutsView({ rows, sessions, recordedBy }: { rows:
   const [adjustments, setAdjustments] = useState<Adjustment[]>([]);
   const [error, setError] = useState('');
   const [modalFor, setModalFor] = useState<string | null>(null);
+  const [open, setOpen] = useState<Set<string>>(() => new Set());
+  const toggle = (coach: string) => setOpen(prev => {
+    const next = new Set(prev);
+    if (next.has(coach)) next.delete(coach); else next.add(coach);
+    return next;
+  });
 
   const load = useCallback(async () => {
     listAdjustments().then(setAdjustments).catch(() => {});
@@ -290,9 +296,21 @@ export default function CoachPayoutsView({ rows, sessions, recordedBy }: { rows:
             </tr>
           </thead>
           <tbody>
-            {balances.map(b => (
-              <tr key={b.coach} className="border-b border-white/[0.04] last:border-0 align-top">
-                <td className="px-4 py-3 text-white text-[13px] font-medium">{b.coach}</td>
+            {balances.map(b => {
+              const isOpen = open.has(b.coach);
+              return (
+              <Fragment key={b.coach}>
+              <tr onClick={() => toggle(b.coach)}
+                className={`border-b border-white/[0.04] align-top cursor-pointer transition-colors hover:bg-white/[0.02] ${isOpen ? 'bg-white/[0.02]' : ''}`}>
+                <td className="px-4 py-3 text-white text-[13px] font-medium">
+                  <button type="button" aria-expanded={isOpen} className="flex items-center gap-2 text-left">
+                    <svg className={`w-3.5 h-3.5 text-white/30 flex-shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
+                      fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                    </svg>
+                    {b.coach}
+                  </button>
+                </td>
                 <td className="px-3 py-3 text-right text-white/50 text-[12px]">{b.sessions}</td>
                 <td className="px-3 py-3 text-right text-[12px]">
                   <span className="text-white">{fmtMoney(b.income)}</span>
@@ -309,13 +327,46 @@ export default function CoachPayoutsView({ rows, sessions, recordedBy }: { rows:
                   {differs(b.owed, b.expectedOwed) && <p className="text-white/30 text-[10px]">{fmtMoney(b.expectedOwed)} once every bill is paid</p>}
                 </td>
                 <td className="px-4 py-3 text-right">
-                  <button onClick={() => setModalFor(b.coach)}
+                  <button onClick={e => { e.stopPropagation(); setModalFor(b.coach); }}
                     className="px-2.5 py-1 text-[11px] text-white/70 hover:text-white border border-white/10 hover:border-white/25 rounded-md transition-colors whitespace-nowrap">
                     Record payment
                   </button>
                 </td>
               </tr>
-            ))}
+              {isOpen && (
+                <tr className="border-b border-white/[0.04] bg-white/[0.015]">
+                  <td colSpan={6} className="pl-11 pr-4 pt-1 pb-3">
+                    {b.history.length === 0 ? (
+                      <p className="text-white/30 text-[12px] py-2">No payouts recorded yet.</p>
+                    ) : (
+                      <div className="divide-y divide-white/[0.05]">
+                        {b.history.map(h => (
+                          <div key={h.record.$id} className="flex items-center gap-4 py-2 text-[12px]">
+                            <span className="text-white/45 w-24 flex-shrink-0">{fmtDay(h.date)}</span>
+                            <span className="text-emerald-300 font-medium w-24 flex-shrink-0 text-right tabular-nums">{fmtMoney(h.amount)}</span>
+                            <span className="text-white/45 flex-1 min-w-0 truncate">
+                              {h.paidThrough && <span className="text-white/60">Paid through {fmtDay(h.paidThrough)}</span>}
+                              {h.record.note && <span>{h.paidThrough ? ' · ' : ''}{h.record.note}</span>}
+                              {h.record.source === 'quickbooks' && (
+                                <span className="ml-2 text-[9px] uppercase tracking-wider text-sky-300/80 bg-sky-500/10 border border-sky-500/20 rounded px-1.5 py-0.5">QuickBooks</span>
+                              )}
+                            </span>
+                          </div>
+                        ))}
+                        {b.history.length > 1 && (
+                          <div className="flex items-center gap-4 pt-2 text-[12px]">
+                            <span className="text-white/35 w-24 flex-shrink-0 text-[10px] uppercase tracking-wider font-semibold">Total</span>
+                            <span className="text-emerald-300 font-semibold w-24 flex-shrink-0 text-right tabular-nums">{fmtMoney(b.paid)}</span>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </td>
+                </tr>
+              )}
+              </Fragment>
+              );
+            })}
           </tbody>
         </table>
       </div>

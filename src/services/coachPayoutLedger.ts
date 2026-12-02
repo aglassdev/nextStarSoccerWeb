@@ -63,6 +63,17 @@ export interface CoachBalance {
   lumpSums: number;
   deductions: number;
   records: PayoutRecord[];
+  // Each payout with its date and amount, newest first; they add up to `paid`
+  history: PayoutLine[];
+}
+
+export interface PayoutLine {
+  record: PayoutRecord;
+  date: string; // YYYY-MM-DD: when it was paid (QuickBooks) or recorded
+  amount: number;
+  // A "paid through" record: the sessions after the previous paid-through
+  // date, up to and including this one, less deductions in that span
+  paidThrough?: string;
 }
 
 /** One line per coach with income or a payment on record, most owed first. */
@@ -103,10 +114,34 @@ export function coachBalances(rows: PayoutRow[], records: PayoutRecord[], adjust
       : 0;
     const paid = cents(through(r => r.payment ?? 0) - deductedThrough + lumpSums);
     const expectedPaid = cents(through(r => r.expectedPayment ?? r.payment ?? 0) - deductedThrough + lumpSums);
+
+    // What each payout covered. Paid-through dates split the sessions into
+    // spans (previous date, this date], so the lines add up to `paid`.
+    const history: PayoutLine[] = [];
+    const dayOf = (rec: PayoutRecord) => rec.paidOn || easternDay(rec.$createdAt);
+    let covered: string | null = null;
+    const spans = recs
+      .filter(r => r.kind === 'paidThrough' && r.paidThrough)
+      .sort((a, b) => (a.paidThrough as string).localeCompare(b.paidThrough as string) || a.$createdAt.localeCompare(b.$createdAt));
+    for (const rec of spans) {
+      const to = rec.paidThrough as string;
+      const from: string | null = covered;
+      const inSpan = (day: string) => (!from || day > from) && day <= to;
+      const amount = from && to <= from ? 0 : cents(
+        rs.filter(r => inSpan(easternDay(r.startDateTime))).reduce((s, r) => s + (r.payment ?? 0), 0)
+        - adjustments.filter(a => normalizeName(a.coach) === normalizeName(coach) && inSpan(a.date || `${a.month}-31`))
+            .reduce((s, a) => s + (a.amount || 0), 0),
+      );
+      if (!from || to > from) covered = to;
+      history.push({ record: rec, date: dayOf(rec), amount, paidThrough: to });
+    }
+    for (const rec of recs) if (rec.kind === 'amount') history.push({ record: rec, date: dayOf(rec), amount: cents(rec.amount || 0) });
+    history.sort((a, b) => b.date.localeCompare(a.date) || b.record.$createdAt.localeCompare(a.record.$createdAt));
+
     out.push({
       coach, sessions: rs.length, income, expectedIncome, paid,
       owed: cents(income - paid), expectedOwed: cents(expectedIncome - expectedPaid),
-      paidThrough, lumpSums, deductions, records: recs,
+      paidThrough, lumpSums, deductions, records: recs, history,
     });
   }
   return out.sort((a, b) => b.expectedOwed - a.expectedOwed || a.coach.localeCompare(b.coach));
