@@ -56,6 +56,21 @@ const NOT_PAID_HERE = new Set(["peabo"]);
 export const SESSION_EXPENSES: Record<string, { label: string; amount: number }> = {
 };
 
+// Sessions paid at the camp rate though their title doesn't say "camp": the
+// Pro+College group of Fall Camp week (Nov 23–27, 2026), and that weekend's
+// morning groups (Nov 28–29), which the admin counts as camp sessions. Evening
+// and afternoon groups stay at the group rate.
+const CAMP_RATE_EVENTS = new Set([
+  "1ndn701u0fnumktg7lem1d15gf_20261123T150000Z",
+  "1ndn701u0fnumktg7lem1d15gf_20261124T150000Z",
+  "1ndn701u0fnumktg7lem1d15gf_20261125T150000Z",
+  "1ndn701u0fnumktg7lem1d15gf_20261126T150000Z",
+  "1ndn701u0fnumktg7lem1d15gf_20261127T150000Z",
+  "ffhrs4i03hhd291bkopqm6s6p2_20261128T150000Z",
+  "hmf08ug28f9icgub0agpi3n55k_20261129T150000Z",
+]);
+const paidAsCamp = (event: CalendarEvent) => isCamp(event.title) || CAMP_RATE_EVENTS.has(event.id);
+
 // ── Pay written in the session notes ──────────────────────────────────────────
 // A note on one session that sets a coach's pay there, keyed by calendar event
 // id, then coach. It replaces the rate below for that session only.
@@ -64,10 +79,6 @@ const NOTE_PAY: Record<string, Record<string, { amount: number; basis: string }>
   "28g1akrk6vcmjerb29ftnp50h5_20261117T223000Z": {
     "brayden stevens": { amount: 25, basis: "0.5h × $50" },
     "ahmed ben youssef": { amount: 25, basis: "1h × $25" },
-  },
-  // 11/25 Pro+College (Fall Camp week; Ryan is $25/h on every other camp-week note)
-  "1ndn701u0fnumktg7lem1d15gf_20261125T150000Z": {
-    "ryan machado": { amount: 50, basis: "2h × $25 (camp week)" },
   },
   // 11/25 12:30 Fall Camp Youth "Arthur coaching (50)"
   "j437vrkn1u145uvt4tgdebql66_20261125T173000Z": {
@@ -78,9 +89,9 @@ const NOTE_PAY: Record<string, Record<string, { amount: number; basis: string }>
     "arthur wheaton schopp": { amount: 50, basis: "$50" },
     "karim metwalli": { amount: 25, basis: "$25" },
   },
-  // 11/28 10 AM "Ryan coaching for 1 hour (25 an hour)"
+  // 11/28 10 AM "Ryan coaching for 1 hour (25 an hour)": one hour of a camp-rate session
   "ffhrs4i03hhd291bkopqm6s6p2_20261128T150000Z": {
-    "ryan machado": { amount: 25, basis: "1h × $25" },
+    "ryan machado": { amount: 25, basis: "1h × $25 (camp rate)" },
   },
 };
 
@@ -284,7 +295,7 @@ export const rateForCoach = (
   const hours = durationHours(event);
   const hoursLabel = hours ? `${hours % 1 ? hours.toFixed(1) : hours}h` : "duration unknown";
 
-  const camp = isCamp(event.title);
+  const camp = paidAsCamp(event);
   const flat = GROUP_FLAT[key];
   if (!camp && flat !== undefined) return { amount: flat, basis: `$${flat} per session` };
 
