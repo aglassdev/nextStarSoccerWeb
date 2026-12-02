@@ -98,8 +98,8 @@ export const UNCOLLECTABLES: Uncollectable[] = [
     "status": "none",
     "tags": [],
     "comment": null,
-    "hint": "Possible account: Liam Friedman (parent Jennifer Friedman)",
-    "hasAccount": false,
+    "hint": "Liam Friedman (parent Jennifer Friedman); confirmed by the admin 12/1. No outstanding bill to add it to yet",
+    "hasAccount": true,
     "sessions": [
       {
         "date": "2026-06-20",
@@ -242,12 +242,14 @@ export const UNCOLLECTABLES: Uncollectable[] = [
     "tags": [],
     "comment": null,
     "hint": null,
-    "hasAccount": false,
+    "hasAccount": true,
     "sessions": [
       {
         "date": "2026-08-24",
         "time": "8:00 AM",
-        "title": "Summer Camp"
+        "title": "Summer Camp",
+        "billed": "billed",
+        "amount": 60
       }
     ]
   },
@@ -408,7 +410,9 @@ export const UNCOLLECTABLES: Uncollectable[] = [
       {
         "date": "2026-04-17",
         "time": null,
-        "title": "Evening Group"
+        "title": "Evening Group",
+        "billed": "billed",
+        "amount": 50
       }
     ]
   },
@@ -749,7 +753,9 @@ export const UNCOLLECTABLES: Uncollectable[] = [
       {
         "date": "2026-06-09",
         "time": "5:30 PM",
-        "title": "Evening Group Training"
+        "title": "Evening Group Training",
+        "billed": "billed",
+        "amount": 50
       },
       {
         "date": "2026-07-24",
@@ -795,12 +801,16 @@ export const UNCOLLECTABLES: Uncollectable[] = [
       {
         "date": "2026-07-15",
         "time": "8:00 AM",
-        "title": "Summer Camp, Youth Group"
+        "title": "Summer Camp, Youth Group",
+        "billed": "billed",
+        "amount": 60
       },
       {
         "date": "2026-07-23",
         "time": "9:00 AM",
-        "title": "Next Star x Nike Summer Camp, Half Day"
+        "title": "Next Star x Nike Summer Camp, Half Day",
+        "billed": "billed",
+        "amount": 80
       }
     ]
   },
@@ -816,7 +826,9 @@ export const UNCOLLECTABLES: Uncollectable[] = [
       {
         "date": "2026-07-15",
         "time": "8:00 AM",
-        "title": "Summer Camp, Youth Group"
+        "title": "Summer Camp, Youth Group",
+        "billed": "billed",
+        "amount": 60
       }
     ]
   },
@@ -858,7 +870,9 @@ export const UNCOLLECTABLES: Uncollectable[] = [
       {
         "date": "2026-07-12",
         "time": "15:00",
-        "title": "Evening Group Training (Attacking Focus)"
+        "title": "Evening Group Training (Attacking Focus)",
+        "billed": "billed",
+        "amount": 50
       }
     ]
   },
@@ -968,53 +982,6 @@ export const UNCOLLECTABLES: Uncollectable[] = [
     ]
   },
   {
-    "name": "Byron Davies",
-    "parent": "Everett Davos",
-    "status": "notes",
-    "tags": [],
-    "comment": null,
-    "hint": null,
-    "hasAccount": true,
-    "sessions": [
-      {
-        "date": "2026-06-02",
-        "time": "10:00 AM",
-        "title": "Summer Camp, Pro/College Group"
-      },
-      {
-        "date": "2026-06-03",
-        "time": "10:00 AM",
-        "title": "Summer Camp, Pro/College Group"
-      },
-      {
-        "date": "2026-06-04",
-        "time": "10:00 AM",
-        "title": "Summer Camp, Pro/College Group"
-      },
-      {
-        "date": "2026-06-09",
-        "time": "10:00 AM",
-        "title": "Summer Camp, Pro/College Group"
-      }
-    ]
-  },
-  {
-    "name": "Spencer Davies",
-    "parent": "Everett Davos",
-    "status": "notes",
-    "tags": [],
-    "comment": null,
-    "hint": null,
-    "hasAccount": true,
-    "sessions": [
-      {
-        "date": "2026-06-02",
-        "time": "10:00 AM",
-        "title": "Summer Camp, Pro/College Group"
-      }
-    ]
-  },
-  {
     "name": "Samantha James",
     "parent": null,
     "status": "notes",
@@ -1052,22 +1019,6 @@ export const UNCOLLECTABLES: Uncollectable[] = [
     ]
   },
   {
-    "name": "Anthony Margita",
-    "parent": null,
-    "status": "notes",
-    "tags": [],
-    "comment": null,
-    "hint": null,
-    "hasAccount": true,
-    "sessions": [
-      {
-        "date": "2026-06-18",
-        "time": "10:00 AM",
-        "title": "Summer Camp, Pro/College Group"
-      }
-    ]
-  },
-  {
     "name": "David Yanez",
     "parent": null,
     "status": "notes",
@@ -1078,38 +1029,6 @@ export const UNCOLLECTABLES: Uncollectable[] = [
     "sessions": [
       {
         "date": "2026-06-02",
-        "time": "10:00 AM",
-        "title": "Summer Camp, Pro/College Group"
-      }
-    ]
-  },
-  {
-    "name": "Dev Agarwal",
-    "parent": "Manish Agarwal",
-    "status": "notes",
-    "tags": [],
-    "comment": null,
-    "hint": null,
-    "hasAccount": true,
-    "sessions": [
-      {
-        "date": "2026-06-18",
-        "time": "10:00 AM",
-        "title": "Summer Camp, Pro/College Group"
-      }
-    ]
-  },
-  {
-    "name": "Omar Sanderson",
-    "parent": null,
-    "status": "notes",
-    "tags": [],
-    "comment": null,
-    "hint": null,
-    "hasAccount": true,
-    "sessions": [
-      {
-        "date": "2026-06-19",
         "time": "10:00 AM",
         "title": "Summer Camp, Pro/College Group"
       }
@@ -1186,38 +1105,6 @@ export const UNCOLLECTABLES: Uncollectable[] = [
         "date": "2026-06-08",
         "time": "10:00 AM",
         "title": "Summer Camp, Youth Group"
-      }
-    ]
-  },
-  {
-    "name": "Aubrey JB-Foster",
-    "parent": null,
-    "status": "notes",
-    "tags": [],
-    "comment": null,
-    "hint": null,
-    "hasAccount": false,
-    "sessions": [
-      {
-        "date": "2026-06-25",
-        "time": "5:30 PM",
-        "title": "Evening Group Training"
-      }
-    ]
-  },
-  {
-    "name": "Bernard JB-Foster",
-    "parent": null,
-    "status": "notes",
-    "tags": [],
-    "comment": null,
-    "hint": null,
-    "hasAccount": false,
-    "sessions": [
-      {
-        "date": "2026-06-25",
-        "time": "5:30 PM",
-        "title": "Evening Group Training"
       }
     ]
   },
