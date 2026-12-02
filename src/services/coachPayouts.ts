@@ -9,6 +9,13 @@ import { computeFacilityCost } from "./facilityCost";
 export const PAYOUT_START = "2026-05-01T00:00:00-04:00";
 export const GYAU_PAYOUT_START = "2026-04-01T00:00:00-04:00";
 const PAYOUT_START_MS = Date.parse(PAYOUT_START);
+
+// From November 2026 on, the admin's session notes decide who coached, and the
+// coach records are kept in line with them. A calendar description only fills
+// in a session that has no coach records at all. Earlier months are left as
+// they were paid.
+export const RECORDS_WIN_FROM = "2026-11-01T00:00:00-04:00";
+const RECORDS_WIN_FROM_MS = Date.parse(RECORDS_WIN_FROM);
 const GYAU_PAYOUT_START_MS = Date.parse(GYAU_PAYOUT_START);
 
 // Every session something is still owed on, which reaches back to Gyau's start.
@@ -404,12 +411,17 @@ export function computePayoutTable(data: CoachAttendanceData): PayoutTable {
   );
 
   // Everyone credited to a calendar event, from tracked attendance or the
-  // calendar description.
+  // calendar description. From RECORDS_WIN_FROM on, a session with coach
+  // records (kept in line with the session notes) is paid on those records
+  // alone: the description is a standing roster ("Phillip Gyau Paul Torres" on
+  // every Friday) rather than who came.
+  const startOf = new Map(data.events.map(e => [e.id, Date.parse(e.startDateTime)]));
   const attendeesByEvent = new Map<string, string[]>();
   for (const [eventId, slot] of Object.entries(data.coachesByEvent)) {
     const names: string[] = [];
     for (const t of slot.tracked) if (!names.some(n => normalizeName(n) === normalizeName(t.name))) names.push(t.name);
-    for (const c of slot.calendar) if (!names.some(n => normalizeName(n) === normalizeName(c))) names.push(c);
+    const recordsWin = slot.tracked.length > 0 && (startOf.get(eventId) ?? 0) >= RECORDS_WIN_FROM_MS;
+    if (!recordsWin) for (const c of slot.calendar) if (!names.some(n => normalizeName(n) === normalizeName(c))) names.push(c);
     attendeesByEvent.set(eventId, names);
   }
 
