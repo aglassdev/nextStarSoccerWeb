@@ -41,7 +41,7 @@ const CampCard = ({ camp }: { camp: Camp }) => {
         {bookable && (
           <span className="absolute left-4 bottom-4 inline-flex items-center gap-1.5 bg-white text-black text-[13px] font-medium px-2.5 py-1.5 rounded-[4px]">
             <CheckIcon />
-            Register online
+            Registration open
           </span>
         )}
         {camp.photos.length > 1 && (
