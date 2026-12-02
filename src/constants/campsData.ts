@@ -20,12 +20,18 @@ export interface CampLocation {
   city: string;
 }
 
-/** One camp day: each group's time and where it trains that day. */
-export interface CampDay {
-  /** YYYY-MM-DD */
-  date: string;
+/**
+ * One camp day: each group's time and where it trains that day. A camp whose
+ * weeks are all the same lists weekdays instead of dates.
+ */
+export type CampDay = (
+  | { /** YYYY-MM-DD */ date: string; weekday?: never }
+  | { /** e.g. "Monday" */ weekday: string; date?: never }
+) & {
+  /** Shown under the day, e.g. a day with no camp. */
+  note?: string;
   groups: { label: string; time: string; place: string }[];
-}
+};
 
 export interface Camp {
   id: string;
@@ -97,14 +103,12 @@ export const camps: Camp[] = [
       { label: 'Youth Group', time: 'Weekdays 9:00 – 11:00 AM, Lewinsville Park', key: 'youth' },
       { label: 'Pro/College Group', time: 'Weekdays 10:00 AM – 12:00 PM, Lewinsville Park', key: 'college' },
     ],
-    // Every day but Christmas Day.
-    schedule: [
-      '2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24', '2026-12-26', '2026-12-27',
-      '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03',
-    ].map((date) => {
-      const weekend = [0, 6].includes(new Date(`${date}T12:00:00Z`).getUTCDay());
+    // Both weeks run the same schedule, every day but Christmas Day.
+    schedule: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map((weekday) => {
+      const weekend = weekday === 'Saturday' || weekday === 'Sunday';
       return {
-        date,
+        weekday,
+        ...(weekday === 'Friday' && { note: 'No camp on Christmas Day' }),
         groups: weekend
           ? [
               { label: 'Youth Group', time: '10:00 AM – 12:00 PM', place: 'Walt Whitman High School' },

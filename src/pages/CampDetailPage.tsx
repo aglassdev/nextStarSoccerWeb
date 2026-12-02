@@ -181,9 +181,10 @@ const Facts = ({ rows, className = '' }: { rows: ([string, string] | [string])[]
 const Schedule = ({ days }: { days: CampDay[] }) => (
   <div className="grid sm:grid-cols-2 gap-4 lg:gap-5">
     {days.map((day) => (
-      <div key={day.date} className="rounded-md border border-white/10 bg-white/[0.03] px-6 pt-5 pb-6">
-        <p className="text-white text-[17px] font-medium">{dayName(day.date)}</p>
-        <p className="text-white/45 text-sm">{monthDay(day.date)}</p>
+      <div key={day.date ?? day.weekday} className="rounded-md border border-white/10 bg-white/[0.03] px-6 pt-5 pb-6">
+        <p className="text-white text-[17px] font-medium">{day.date ? dayName(day.date) : day.weekday}</p>
+        {day.date && <p className="text-white/45 text-sm">{monthDay(day.date)}</p>}
+        {day.note && <p className="text-white/45 text-sm">{day.note}</p>}
         <dl className="mt-4 space-y-4">
           {day.groups.map((g) => (
             <div key={g.label}>
