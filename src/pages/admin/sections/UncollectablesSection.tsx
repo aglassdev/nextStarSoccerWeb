@@ -15,11 +15,8 @@ import {
 type Filter = 'all' | UncollectableStatus | 'unknowns';
 
 const GROUPS: { key: UncollectableStatus; title: string; blurb?: string }[] = [
-  { key: 'emails', title: 'Emails' },
-  { key: 'none', title: 'Nothing Exists', blurb: 'No account or family on file.' },
+  { key: 'uncontacted', title: 'Uncontacted' },
   { key: 'contacted', title: 'Contacted' },
-  { key: 'willContact', title: 'Will Contact' },
-  { key: 'notes', title: 'From Session Notes', blurb: "Named in a coach's note, not on the list, and not checked in to that session." },
 ];
 
 const TAG_STYLES: Record<string, string> = {
