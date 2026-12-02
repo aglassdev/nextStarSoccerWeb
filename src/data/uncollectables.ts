@@ -419,9 +419,9 @@ export const UNCOLLECTABLES: Uncollectable[] = [
     "tags": [
       "Charge Henry"
     ],
-    "comment": null,
+    "comment": "Billed on Henry's bill where marked billed",
     "hint": null,
-    "hasAccount": false,
+    "hasAccount": true,
     "sessions": [
       {
         "date": "2026-06-19",
@@ -456,7 +456,16 @@ export const UNCOLLECTABLES: Uncollectable[] = [
       {
         "date": "2026-11-04",
         "time": "5:30 PM",
-        "title": "Group Training"
+        "title": "Group Training",
+        "billed": "billed",
+        "amount": 50
+      },
+      {
+        "date": "2026-11-25",
+        "time": "12:30 PM",
+        "title": "Fall Camp, Youth Group",
+        "billed": "billed",
+        "amount": 60
       }
     ]
   },
@@ -595,6 +604,31 @@ export const UNCOLLECTABLES: Uncollectable[] = [
         "date": "2026-07-14",
         "time": "8:00 AM",
         "title": "Summer Camp, Pro/College Group"
+      },
+      {
+        "date": "2026-11-23",
+        "time": "10:00 AM",
+        "title": "Pro+College Group"
+      },
+      {
+        "date": "2026-11-24",
+        "time": "10:00 AM",
+        "title": "Pro+College Group"
+      },
+      {
+        "date": "2026-11-26",
+        "time": "10:00 AM",
+        "title": "Pro+College Group"
+      },
+      {
+        "date": "2026-11-27",
+        "time": "10:00 AM",
+        "title": "Pro+College Group"
+      },
+      {
+        "date": "2026-11-28",
+        "time": "10:00 AM",
+        "title": "Morning Group Training"
       }
     ]
   },
@@ -1200,6 +1234,90 @@ export const UNCOLLECTABLES: Uncollectable[] = [
         "date": "2026-06-29",
         "time": "5:30 PM",
         "title": "Evening Group Training"
+      }
+    ]
+  },
+  {
+    "name": "Arda Turkish",
+    "parent": null,
+    "status": "notes",
+    "tags": [],
+    "comment": "Pro+College Group, Fall Camp week (youth $50 / college-pro $30)",
+    "hint": null,
+    "hasAccount": false,
+    "sessions": [
+      {
+        "date": "2026-11-24",
+        "time": "10:00 AM",
+        "title": "Pro+College Group"
+      }
+    ]
+  },
+  {
+    "name": "Nico Banks",
+    "parent": null,
+    "status": "notes",
+    "tags": [],
+    "comment": "Note: \"Nico banks - 30\" ($30)",
+    "hint": null,
+    "hasAccount": false,
+    "sessions": [
+      {
+        "date": "2026-11-27",
+        "time": "10:00 AM",
+        "title": "Pro+College Group"
+      }
+    ]
+  },
+  {
+    "name": "Matias Meacham",
+    "parent": null,
+    "status": "notes",
+    "tags": [],
+    "comment": "Noted as \"Sven Meacham younger brother Matias\" (Sven coaches)",
+    "hint": null,
+    "hasAccount": false,
+    "sessions": [
+      {
+        "date": "2026-11-29",
+        "time": "10:00 AM",
+        "title": "Morning Group Training"
+      }
+    ]
+  },
+  {
+    "name": "Delilah",
+    "parent": null,
+    "status": "notes",
+    "tags": [],
+    "comment": "No account. From the privates lists, not the notes: 11/4 was written $150; 10/14, 10/28, 11/11 and 11/20 had no price",
+    "hint": null,
+    "hasAccount": false,
+    "sessions": [
+      {
+        "date": "2026-10-14",
+        "time": null,
+        "title": "Private Session"
+      },
+      {
+        "date": "2026-10-28",
+        "time": null,
+        "title": "Private Session"
+      },
+      {
+        "date": "2026-11-04",
+        "time": null,
+        "title": "Private Session"
+      },
+      {
+        "date": "2026-11-11",
+        "time": null,
+        "title": "Private Session"
+      },
+      {
+        "date": "2026-11-20",
+        "time": null,
+        "title": "Private Session"
       }
     ]
   }

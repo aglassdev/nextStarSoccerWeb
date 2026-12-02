@@ -7,6 +7,7 @@ import {
   GYAU_PAYOUT_START,
   gyauEligible,
   gyauEligibleWhenAttended,
+  isGyauNoShareEvent,
   isMullinsOwnSession,
 } from '@/services/coachPayouts';
 
@@ -41,7 +42,7 @@ export interface CoachPlusScope {
 export const isCoachPlusSession = (ev: CalendarEvent, calType: 'public' | 'private', scope: CoachPlusScope) => {
   if (calType !== 'public') return false;
   if (Date.parse(ev.startDateTime) < SHARE_START_MS) return false;
-  if (isMullinsOwnSession(ev) || scope.excluded.has(ev.id)) return false;
+  if (isMullinsOwnSession(ev) || scope.excluded.has(ev.id) || isGyauNoShareEvent(ev.id)) return false;
   const attended = scope.attended.has(ev.id) || /\bgyau\b/i.test(ev.description || '');
   return attended ? gyauEligibleWhenAttended(ev) : gyauEligible(ev);
 };

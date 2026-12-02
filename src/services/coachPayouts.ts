@@ -56,6 +56,53 @@ const NOT_PAID_HERE = new Set(["peabo"]);
 export const SESSION_EXPENSES: Record<string, { label: string; amount: number }> = {
 };
 
+// ── Pay written in the session notes ──────────────────────────────────────────
+// A note on one session that sets a coach's pay there, keyed by calendar event
+// id, then coach. It replaces the rate below for that session only.
+const NOTE_PAY: Record<string, Record<string, { amount: number; basis: string }>> = {
+  // 11/17 5:30 "Brayden coached 30 mins / Ahmed coached 1 hour"
+  "28g1akrk6vcmjerb29ftnp50h5_20261117T223000Z": {
+    "brayden stevens": { amount: 25, basis: "0.5h × $50" },
+    "ahmed ben youssef": { amount: 25, basis: "1h × $25" },
+  },
+  // 11/25 Pro+College (Fall Camp week; Ryan is $25/h on every other camp-week note)
+  "1ndn701u0fnumktg7lem1d15gf_20261125T150000Z": {
+    "ryan machado": { amount: 50, basis: "2h × $25 (camp week)" },
+  },
+  // 11/25 12:30 Fall Camp Youth "Arthur coaching (50)"
+  "j437vrkn1u145uvt4tgdebql66_20261125T173000Z": {
+    "arthur wheaton schopp": { amount: 50, basis: "$50" },
+  },
+  // 11/25 5:30 "Arthur coaching (50) / Kareem (25)"
+  "28g1akrk6vcmjerb29ftnp50h5_20261125T223000Z": {
+    "arthur wheaton schopp": { amount: 50, basis: "$50" },
+    "karim metwalli": { amount: 25, basis: "$25" },
+  },
+  // 11/28 10 AM "Ryan coaching for 1 hour (25 an hour)"
+  "ffhrs4i03hhd291bkopqm6s6p2_20261128T150000Z": {
+    "ryan machado": { amount: 25, basis: "1h × $25" },
+  },
+};
+
+// A note that pays a coach a share of what the session takes in, instead of a
+// rate. Patrick Mullins' own sessions are otherwise left off this page; one
+// listed here is ours, and he is paid his share of it.
+const REVENUE_SHARE: Record<string, Record<string, number>> = {
+  // 11/29 3 PM "Mullins pay session revenue x 75%."
+  "7fl4t9tnp6gh8va7ml5lgnq6l0_20261129T200000Z": { "patrick mullins": 0.75 },
+};
+
+// Sessions a note says Gyau takes no share of, whatever they made: the
+// Pro+College group on the first three days of Fall Camp week ("None goes to
+// phillip revenue wise", "Phillip does not get percentage", "No compensation
+// to Phillip").
+const GYAU_NO_SHARE_EVENTS = new Set([
+  "1ndn701u0fnumktg7lem1d15gf_20261123T150000Z",
+  "1ndn701u0fnumktg7lem1d15gf_20261124T150000Z",
+  "1ndn701u0fnumktg7lem1d15gf_20261125T150000Z",
+]);
+export const isGyauNoShareEvent = (eventId: string): boolean => GYAU_NO_SHARE_EVENTS.has(eventId);
+
 // Phillip Gyau takes 50% (present) or 30% (absent) of each session's profit.
 // The 5% admin fee comes off the session's raw income first, before any
 // session expenses: profit = revenue − 5% admin − facility hire − coach pay
@@ -253,6 +300,9 @@ export const rateForCoach = (
 export interface SupportPay {
   name: string;
   amount: number;
+  // Only differs from amount for a revenue share: what they're due once every
+  // bill on the session is paid.
+  expectedAmount?: number;
   basis: string;
   // Nike camp coaches: paid separately, so neither a cost to the session nor
   // owed through this page. Listed so the day still shows who worked it.
@@ -339,7 +389,7 @@ export function computePayoutTable(data: CoachAttendanceData): PayoutTable {
   // Sessions someone marked as cancelled or unattended never reach the table.
   const excluded = new Set(data.excludedEventIds ?? []);
   const inWindow = data.events.filter(
-    e => isWithinPayoutWindow(e) && isPayableCalendar(e) && !isMullinsOwnSession(e) && !excluded.has(e.id)
+    e => isWithinPayoutWindow(e) && isPayableCalendar(e) && (!isMullinsOwnSession(e) || !!REVENUE_SHARE[e.id]) && !excluded.has(e.id)
   );
 
   // Everyone credited to a calendar event, from tracked attendance or the
@@ -431,17 +481,27 @@ export function computePayoutTable(data: CoachAttendanceData): PayoutTable {
       }
       const expense = SESSION_EXPENSES[key];
       if (expense) { otherCosts.push({ label: expense.label, amount: expense.amount }); continue; }
+      const share = REVENUE_SHARE[event.id]?.[key];
+      if (share !== undefined) {
+        supportCoaches.push({ name, amount: revenue * share, expectedAmount: expectedRevenue * share,
+          basis: `${Math.round(share * 100)}% of session revenue (session note)` });
+        continue;
+      }
+      const noted = NOTE_PAY[event.id]?.[key];
+      if (noted) { supportCoaches.push({ name, amount: noted.amount, basis: `${noted.basis} (session note)` }); continue; }
       const rate = rateForCoach(name, payableEventFor(event.id, name, event));
       const basis = isHourlySettled(event.startDateTime) ? `${rate.basis} · already paid` : rate.basis;
       supportCoaches.push({ name, amount: rate.amount ?? 0, basis });
     }
 
     const supportCost = supportCoaches.reduce((s, c) => s + c.amount, 0);
+    const expectedSupportCost = supportCoaches.reduce((s, c) => s + (c.expectedAmount ?? c.amount), 0);
     const otherCost = otherCosts.reduce((s, c) => s + c.amount, 0);
     const facilityCost = facilityCostFor(event, data.facilityCosts);
 
     const attended = attendees.some(n => normalizeName(n) === GYAU);
-    const eligible = attended ? gyauEligibleWhenAttended(event) : gyauEligible(event);
+    const eligible = !GYAU_NO_SHARE_EVENTS.has(event.id)
+      && (attended ? gyauEligibleWhenAttended(event) : gyauEligible(event));
     const shareRate = attended ? GYAU_ATTENDED_SHARE : GYAU_ABSENT_SHARE;
     // Only sessions he has a row for count: one he missed that billed nothing
     // is no business of his.
@@ -451,7 +511,7 @@ export function computePayoutTable(data: CoachAttendanceData): PayoutTable {
     const adminFee = counts ? revenue * ADMIN_FEE_RATE : 0;
     const expectedAdminFee = counts ? expectedRevenue * ADMIN_FEE_RATE : 0;
     const profit = revenue - adminFee - facilityCost - supportCost - otherCost;
-    const expectedProfit = expectedRevenue - expectedAdminFee - facilityCost - supportCost - otherCost;
+    const expectedProfit = expectedRevenue - expectedAdminFee - facilityCost - expectedSupportCost - otherCost;
     const gyauShare = counts ? profit * shareRate : 0;
     const expectedGyauShare = counts ? expectedProfit * shareRate : 0;
 
@@ -504,7 +564,7 @@ export function computePayoutTable(data: CoachAttendanceData): PayoutTable {
         revenue: session.revenue,
         expectedRevenue: session.expectedRevenue,
         payment: support.amount,
-        expectedPayment: support.amount,
+        expectedPayment: support.expectedAmount ?? support.amount,
         basis: support.basis,
         attended: true,
       });
