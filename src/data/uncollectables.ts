@@ -935,42 +935,6 @@ export const UNCOLLECTABLES: Uncollectable[] = [
         "title": "Morning Group Training"
       }
     ]
-  },
-  {
-    "name": "Delilah",
-    "parent": null,
-    "status": "contacted",
-    "tags": [],
-    "comment": "No account. From the privates lists, not the notes: 11/4 was written $150; 10/14, 10/28, 11/11 and 11/20 had no price",
-    "hint": null,
-    "hasAccount": false,
-    "sessions": [
-      {
-        "date": "2026-10-14",
-        "time": null,
-        "title": "Private Session"
-      },
-      {
-        "date": "2026-10-28",
-        "time": null,
-        "title": "Private Session"
-      },
-      {
-        "date": "2026-11-04",
-        "time": null,
-        "title": "Private Session"
-      },
-      {
-        "date": "2026-11-11",
-        "time": null,
-        "title": "Private Session"
-      },
-      {
-        "date": "2026-11-20",
-        "time": null,
-        "title": "Private Session"
-      }
-    ]
   }
 ];
 
