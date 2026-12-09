@@ -15,7 +15,8 @@ import { Camp, campForCheckout, campHasEnded } from '../constants/campsData';
 import { formatCents } from '../constants/videoAnalysis';
 import { friendlyPaymentError } from '../services/payment/paymentErrors';
 import { PAYMENTS_PATH, SIGN_IN_PATH } from '../constants/features';
-import WalletPay from '../components/payment/WalletPay';
+import WalletPay, { isWallet, type Wallet } from '../components/payment/WalletPay';
+import MethodTiles from '../components/payment/MethodTiles';
 
 // Camp checkout (website). The app's FallCampScreen → CheckoutScreen flow:
 // parents pick which of their players are coming, everyone picks the group
@@ -34,18 +35,6 @@ interface DoneResult {
   pending: boolean;
   bankProcessing: boolean;
 }
-
-type MethodTile = { key: string; kind: 'card' } | { key: 'bank'; kind: 'ach' };
-const METHOD_TILES: MethodTile[] = [
-  { key: 'amex', kind: 'card' },
-  { key: 'discover', kind: 'card' },
-  { key: 'visa', kind: 'card' },
-  { key: 'mastercard', kind: 'card' },
-  { key: 'bank', kind: 'ach' },
-  { key: 'jcb', kind: 'card' },
-  { key: 'dinersclub', kind: 'card' },
-  { key: 'unionpay', kind: 'card' },
-];
 
 interface Player extends ClinicPlayerRef {
   name: string;
@@ -93,6 +82,7 @@ const CheckoutForm = ({ camp, onDone }: { camp: Camp; onDone: (r: DoneResult) =>
   const [selectedBrand, setSelectedBrand] = useState<string>('');
   const [cardComplete, setCardComplete] = useState(false);
   const [cardError, setCardError] = useState('');
+  const [unavailableWallets, setUnavailableWallets] = useState<Wallet[]>([]);
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState('');
 
@@ -200,13 +190,18 @@ const CheckoutForm = ({ camp, onDone }: { camp: Camp; onDone: (r: DoneResult) =>
   const blocked = quote?.players.filter((p) => p.blocked) || [];
   const isCardMode = selection === 'card';
   const isAchMode = selection === 'ach';
-  const noneSelected = selection === '';
+  const isWalletMode = isWallet(selection);
   const quoteCurrent = !!quote && quoteKey === key && !quoting;
   const freeOrder = quoteCurrent && quote!.total === 0;
   // Apple Pay / Google Pay need the order priced, not a method picked below.
   const canPayWallet =
     !!stripe && !processing && ready && quoteCurrent && blocked.length === 0 && !freeOrder;
-  const canPay = canPayWallet && !!selection && (isCardMode ? cardComplete : true);
+  const canPay = canPayWallet && !!selection && !isWalletMode && (isCardMode ? cardComplete : true);
+
+  const onWalletUnavailable = (wallet: Wallet) => {
+    setUnavailableWallets((prev) => (prev.includes(wallet) ? prev : [...prev, wallet]));
+    setSelection((s) => (s === wallet ? '' : s));
+  };
 
   /** Pays with the method picked below, or with a wallet's PaymentMethod. True once paid. */
   const handlePay = async (walletPmId?: string): Promise<boolean> => {
@@ -529,7 +524,6 @@ const CheckoutForm = ({ camp, onDone }: { camp: Camp; onDone: (r: DoneResult) =>
       {!accountError && (
         <div className="bg-white border border-black/10 rounded-2xl p-6 space-y-4 shadow-sm">
           <h3 className="text-gray-900 font-semibold">Payment Method</h3>
-          <WalletPay amount={quoteCurrent ? quote!.total : 0} disabled={!canPayWallet} onPaymentMethod={handlePay} />
           {savedMethods.map((m) => (
             <button
               key={m.stripePaymentMethodId}
@@ -545,35 +539,12 @@ const CheckoutForm = ({ camp, onDone }: { camp: Camp; onDone: (r: DoneResult) =>
               </span>
             </button>
           ))}
-          <div className="space-y-4">
-            {[METHOD_TILES.slice(0, 4), METHOD_TILES.slice(4)].map((row, ri) => (
-              <div key={ri} className="flex items-center justify-center gap-x-6 sm:gap-x-9">
-                {row.map((tile) => {
-                  const active = tile.kind === 'ach' ? isAchMode : isCardMode && selectedBrand === tile.key;
-                  return (
-                    <button
-                      key={tile.key}
-                      type="button"
-                      onClick={() => (tile.kind === 'ach' ? setSelection('ach') : (setSelection('card'), setSelectedBrand(tile.key)))}
-                      className={`flex items-center gap-2 transition-opacity ${noneSelected || active ? 'opacity-100' : 'opacity-40 hover:opacity-100'}`}
-                      title={tile.kind === 'ach' ? 'Bank Transfer' : tile.key}
-                    >
-                      {tile.kind === 'ach' ? (
-                        <>
-                          <svg className="h-6 w-auto flex-shrink-0 text-gray-900" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 21h18M4 10h16M5 10V7l7-4 7 4v3M6 10v8m4-8v8m4-8v8m4-8v8" />
-                          </svg>
-                          <span className="text-gray-900 text-base font-medium whitespace-nowrap">Bank Transfer</span>
-                        </>
-                      ) : (
-                        <img src={`/assets/icons/payment/${tile.key}.png`} alt={tile.key} className="h-6 w-auto object-contain" />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            ))}
-          </div>
+          <MethodTiles
+            selection={selection}
+            selectedBrand={selectedBrand}
+            onSelect={(next, brand) => { setSelection(next); if (brand) setSelectedBrand(brand); }}
+            unavailable={unavailableWallets}
+          />
           {isCardMode && (
             <div className="bg-[#F4F2EE] border border-black/15 rounded-xl px-4 py-3.5">
               <CardElement options={cardElementOptions} onChange={(e) => { setCardComplete(e.complete); setCardError(e.error?.message || ''); }} />
@@ -591,6 +562,22 @@ const CheckoutForm = ({ camp, onDone }: { camp: Camp; onDone: (r: DoneResult) =>
       {error && <div className="p-4 bg-red-500/10 border border-red-500/30 rounded-lg text-red-700 text-sm">{error}</div>}
 
       {!accountError && (
+        <WalletPay
+          selection={selection}
+          amount={quoteCurrent ? quote!.total : 0}
+          disabled={!canPayWallet}
+          onPaymentMethod={handlePay}
+          onUnavailable={onWalletUnavailable}
+        />
+      )}
+      {!accountError && isWalletMode && processing && (
+        <p className="flex items-center justify-center gap-2 text-gray-500 text-sm">
+          <span className="w-4 h-4 border-2 border-black/20 border-t-black/60 rounded-full animate-spin" />
+          Processing…
+        </p>
+      )}
+
+      {!accountError && !isWalletMode && (
         <button
           onClick={() => handlePay()}
           disabled={!canPay}

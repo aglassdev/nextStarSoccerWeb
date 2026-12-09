@@ -28,7 +28,8 @@ import {
   quoteClinic,
 } from '../constants/clinicsData';
 import { findClinicCode } from '../constants/discountCodes';
-import WalletPay from '../components/payment/WalletPay';
+import WalletPay, { isWallet, type Wallet } from '../components/payment/WalletPay';
+import MethodTiles from '../components/payment/MethodTiles';
 import { friendlyPaymentError } from '../services/payment/paymentErrors';
 
 type Step = 'choose' | 'login' | 'guest-role' | 'pay';
@@ -42,24 +43,6 @@ interface DoneResult {
   /** Paid by bank transfer that hasn't cleared yet. */
   bankProcessing: boolean;
 }
-
-// Payment-method tiles, same as the bill checkout: 2 rows of 4. Card-brand
-// tiles all mean "pay by card" (the real brand comes from the card entry); the
-// bank tile is Direct Debit (ACH).
-type MethodTile =
-  | { key: string; kind: 'card' }
-  | { key: 'bank'; kind: 'ach' };
-
-const METHOD_TILES: MethodTile[] = [
-  { key: 'amex', kind: 'card' },
-  { key: 'discover', kind: 'card' },
-  { key: 'visa', kind: 'card' },
-  { key: 'mastercard', kind: 'card' },
-  { key: 'bank', kind: 'ach' },
-  { key: 'jcb', kind: 'card' },
-  { key: 'dinersclub', kind: 'card' },
-  { key: 'unionpay', kind: 'card' },
-];
 
 interface Player extends ClinicPlayerRef {
   name: string;
@@ -136,6 +119,7 @@ const ClinicCheckoutForm = ({
   const [selectedBrand, setSelectedBrand] = useState<string>('');
   const [cardComplete, setCardComplete] = useState(false);
   const [cardError, setCardError] = useState('');
+  const [unavailableWallets, setUnavailableWallets] = useState<Wallet[]>([]);
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState('');
 
@@ -252,14 +236,19 @@ const ClinicCheckoutForm = ({
 
   const isCardMode = selection === 'card';
   const isAchMode = selection === 'ach';
-  const noneSelected = selection === '';
+  const isWalletMode = isWallet(selection);
   // Apple Pay / Google Pay need the order (and a guest's details) filled in,
   // not a method picked below: the wallet sheet shouldn't open for an order
   // that can't go through.
   const orderReady =
     !!stripe && !processing && !accountError && !loadingAccount && players.length > 0 && selectedDays.length > 0;
   const canPayWallet = orderReady && !guestProblem();
-  const canPay = orderReady && !!selection && (isCardMode ? cardComplete : true);
+  const canPay = orderReady && !!selection && !isWalletMode && (isCardMode ? cardComplete : true);
+
+  const onWalletUnavailable = (wallet: Wallet) => {
+    setUnavailableWallets((prev) => (prev.includes(wallet) ? prev : [...prev, wallet]));
+    setSelection((s) => (s === wallet ? '' : s));
+  };
 
   /** Pays with the method picked below, or with a wallet's PaymentMethod. True once paid. */
   const handlePay = async (walletPmId?: string): Promise<boolean> => {
@@ -630,7 +619,6 @@ const ClinicCheckoutForm = ({
       {/* Payment method */}
       <div className="bg-white border border-black/10 rounded-2xl p-6 space-y-4 shadow-sm">
         <h3 className="text-gray-900 font-semibold">Payment Method</h3>
-        <WalletPay amount={price.total} disabled={!canPayWallet} onPaymentMethod={handlePay} />
 
         {savedMethods.map((m) => (
           <button
@@ -648,47 +636,12 @@ const ClinicCheckoutForm = ({
           </button>
         ))}
 
-        {/* Payment-method icons — 2 rows of 4, Bank Transfer first on the
-            second row (same as the bill checkout). */}
-        <div className="space-y-4">
-          {[METHOD_TILES.slice(0, 4), METHOD_TILES.slice(4)].map((row, ri) => (
-            <div key={ri} className="flex items-center justify-center gap-x-6 sm:gap-x-9">
-              {row.map((tile) => {
-                const active =
-                  tile.kind === 'ach' ? isAchMode : isCardMode && selectedBrand === tile.key;
-                return (
-                  <button
-                    key={tile.key}
-                    type="button"
-                    onClick={() =>
-                      tile.kind === 'ach'
-                        ? setSelection('ach')
-                        : (setSelection('card'), setSelectedBrand(tile.key))
-                    }
-                    className={`flex items-center gap-2 transition-opacity ${noneSelected || active ? 'opacity-100' : 'opacity-40 hover:opacity-100'}`}
-                    title={tile.kind === 'ach' ? 'Bank Transfer' : tile.key}
-                  >
-                    {tile.kind === 'ach' ? (
-                      <>
-                        <svg className="h-6 w-auto flex-shrink-0 text-gray-900" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
-                            d="M3 21h18M4 10h16M5 10V7l7-4 7 4v3M6 10v8m4-8v8m4-8v8m4-8v8" />
-                        </svg>
-                        <span className="text-gray-900 text-base font-medium whitespace-nowrap">Bank Transfer</span>
-                      </>
-                    ) : (
-                      <img
-                        src={`/assets/icons/payment/${tile.key}.png`}
-                        alt={tile.key}
-                        className="h-6 w-auto object-contain"
-                      />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          ))}
-        </div>
+        <MethodTiles
+          selection={selection}
+          selectedBrand={selectedBrand}
+          onSelect={(next, brand) => { setSelection(next); if (brand) setSelectedBrand(brand); }}
+          unavailable={unavailableWallets}
+        />
 
         {isCardMode && (
           <div className="bg-[#F4F2EE] border border-black/15 rounded-xl px-4 py-3.5">
@@ -712,24 +665,40 @@ const ClinicCheckoutForm = ({
         <div className="p-4 bg-red-500/10 border border-red-500/30 rounded-lg text-red-700 text-sm">{error}</div>
       )}
 
-      <button
-        onClick={() => handlePay()}
-        disabled={!canPay}
-        className="w-full py-4 bg-black hover:bg-gray-900 text-white font-bold rounded-xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-      >
-        {processing ? (
-          <>
-            <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
-            Processing…
-          </>
-        ) : selectedDays.length === 0 ? (
-          'Select a day'
-        ) : isAchMode ? (
-          `Pay ${formatCents(price.total)} by bank`
-        ) : (
-          `Pay ${formatCents(price.total)}`
-        )}
-      </button>
+      <WalletPay
+        selection={selection}
+        amount={price.total}
+        disabled={!canPayWallet}
+        onPaymentMethod={handlePay}
+        onUnavailable={onWalletUnavailable}
+      />
+      {isWalletMode && processing && (
+        <p className="flex items-center justify-center gap-2 text-gray-500 text-sm">
+          <span className="w-4 h-4 border-2 border-black/20 border-t-black/60 rounded-full animate-spin" />
+          Processing…
+        </p>
+      )}
+
+      {!isWalletMode && (
+        <button
+          onClick={() => handlePay()}
+          disabled={!canPay}
+          className="w-full py-4 bg-black hover:bg-gray-900 text-white font-bold rounded-xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+        >
+          {processing ? (
+            <>
+              <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+              Processing…
+            </>
+          ) : selectedDays.length === 0 ? (
+            'Select a day'
+          ) : isAchMode ? (
+            `Pay ${formatCents(price.total)} by bank`
+          ) : (
+            `Pay ${formatCents(price.total)}`
+          )}
+        </button>
+      )}
 
       {/* Powered by Stripe */}
       <div className="flex items-center justify-center gap-2 pt-1">
