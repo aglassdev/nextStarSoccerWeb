@@ -4,7 +4,7 @@ import { type Wallet } from './WalletPay';
 //   Bank Transfer · Apple Pay · G Pay
 //   American Express · Mastercard · Discover
 //   Visa · JCB · Diners Club · UnionPay
-// Each row is spread across the full width.
+// Each row is spread across the middle half of the card (full width on a phone).
 // Bank Transfer picks ACH, a wallet picks that wallet (its own pay button
 // replaces the page's Pay button), and a card brand opens the card field.
 // The card brands all do the same thing; they show what's accepted.
@@ -56,7 +56,8 @@ interface MethodTilesProps {
 }
 
 const MethodTiles = ({ selection, selectedBrand, onSelect, unavailable = [], disabled }: MethodTilesProps) => (
-  <div className="space-y-5">
+  // At least 300px, so the widest row (Amex · Mastercard · Discover) still fits.
+  <div className="space-y-5 mx-auto w-full sm:w-1/2 sm:min-w-[300px]">
     {ROWS.map((row, ri) => (
       // The 12px minimum gap keeps Amex · Mastercard · Discover on one line on a 375px phone.
       <div key={ri} className="flex items-center justify-between gap-x-3">
