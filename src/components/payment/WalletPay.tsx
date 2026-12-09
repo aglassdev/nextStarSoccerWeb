@@ -67,7 +67,9 @@ const WalletButtons = ({ disabled, onPaymentMethod }: Omit<WalletPayProps, 'amou
               buttonType: { applePay: 'plain', googlePay: 'plain' },
               buttonTheme: { applePay: 'black', googlePay: 'black' },
               buttonHeight: 48,
-              layout: { maxColumns: 2, maxRows: 1, overflow: 'never' },
+              // Not overflow: 'never': with maxRows 1, Stripe never finishes
+              // loading the element and no button shows (checked on the live site).
+              layout: { maxColumns: 2, maxRows: 1 },
             }}
             onReady={({ availablePaymentMethods }) => setAvailable(!!availablePaymentMethods)}
             onConfirm={onConfirm}
