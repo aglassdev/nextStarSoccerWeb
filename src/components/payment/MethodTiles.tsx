@@ -2,8 +2,9 @@ import { type Wallet } from './WalletPay';
 
 // The checkouts' payment-method picker: plain logos, no backgrounds.
 //   Bank Transfer · Apple Pay · G Pay
-//   American Express · Visa · Mastercard
-//   Discover · JCB · Diners Club · UnionPay
+//   American Express · Mastercard · Discover
+//   Visa · JCB · Diners Club · UnionPay
+// Each row is spread across the full width.
 // Bank Transfer picks ACH, a wallet picks that wallet (its own pay button
 // replaces the page's Pay button), and a card brand opens the card field.
 // The card brands all do the same thing; they show what's accepted.
@@ -18,11 +19,11 @@ const ROWS: Tile[][] = [
   ],
   [
     { key: 'amex', kind: 'card' },
-    { key: 'visa', kind: 'card' },
     { key: 'mastercard', kind: 'card' },
+    { key: 'discover', kind: 'card' },
   ],
   [
-    { key: 'discover', kind: 'card' },
+    { key: 'visa', kind: 'card' },
     { key: 'jcb', kind: 'card' },
     { key: 'dinersclub', kind: 'card' },
     { key: 'unionpay', kind: 'card' },
@@ -55,9 +56,10 @@ interface MethodTilesProps {
 }
 
 const MethodTiles = ({ selection, selectedBrand, onSelect, unavailable = [], disabled }: MethodTilesProps) => (
-  <div className="space-y-4">
+  <div className="space-y-5">
     {ROWS.map((row, ri) => (
-      <div key={ri} className="flex items-center justify-center gap-x-6 sm:gap-x-9">
+      // The 12px minimum gap keeps Amex · Mastercard · Discover on one line on a 375px phone.
+      <div key={ri} className="flex items-center justify-between gap-x-3">
         {row
           .filter((tile) => !(tile.kind === 'wallet' && unavailable.includes(tile.key)))
           .map((tile) => {
