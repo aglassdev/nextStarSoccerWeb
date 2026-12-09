@@ -28,6 +28,7 @@ import {
   quoteClinic,
 } from '../constants/clinicsData';
 import { findClinicCode } from '../constants/discountCodes';
+import WalletPay from '../components/payment/WalletPay';
 import { friendlyPaymentError } from '../services/payment/paymentErrors';
 
 type Step = 'choose' | 'login' | 'guest-role' | 'pay';
@@ -252,24 +253,23 @@ const ClinicCheckoutForm = ({
   const isCardMode = selection === 'card';
   const isAchMode = selection === 'ach';
   const noneSelected = selection === '';
-  const canPay =
-    !!stripe &&
-    !processing &&
-    !accountError &&
-    !loadingAccount &&
-    players.length > 0 &&
-    selectedDays.length > 0 &&
-    !!selection &&
-    (isCardMode ? cardComplete : true);
+  // Apple Pay / Google Pay need the order (and a guest's details) filled in,
+  // not a method picked below: the wallet sheet shouldn't open for an order
+  // that can't go through.
+  const orderReady =
+    !!stripe && !processing && !accountError && !loadingAccount && players.length > 0 && selectedDays.length > 0;
+  const canPayWallet = orderReady && !guestProblem();
+  const canPay = orderReady && !!selection && (isCardMode ? cardComplete : true);
 
-  const handlePay = async () => {
+  /** Pays with the method picked below, or with a wallet's PaymentMethod. True once paid. */
+  const handlePay = async (walletPmId?: string): Promise<boolean> => {
     setError('');
     const problem = guestProblem();
     if (problem) {
       setError(problem);
-      return;
+      return false;
     }
-    if (!stripe || !elements || !canPay) return;
+    if (!stripe || !elements || !(walletPmId ? canPayWallet : canPay)) return false;
 
     setProcessing(true);
     const days = [...selectedDays].sort();
@@ -297,7 +297,7 @@ const ClinicCheckoutForm = ({
     let paymentIntentId = '';
     let bankProcessing = false;
     try {
-      const savedBank = !isCardMode && !isAchMode
+      const savedBank = !walletPmId && !isCardMode && !isAchMode
         ? savedMethods.find((m) => m.stripePaymentMethodId === selection && m.kind === 'bank')
         : undefined;
 
@@ -316,7 +316,7 @@ const ClinicCheckoutForm = ({
         }
         bankProcessing = res.status === 'processing';
         paymentIntentId = paymentIntentIdFromSecret(res.clientSecret);
-      } else if (isAchMode) {
+      } else if (isAchMode && !walletPmId) {
         // Pay by bank: Stripe's bank-connection dialog, then confirm.
         const res = await createPaymentIntent({
           amount: price.total,
@@ -364,7 +364,9 @@ const ClinicCheckoutForm = ({
         });
         if (!res.clientSecret) throw new Error('Could not initialize payment.');
         let confirmResult;
-        if (isCardMode) {
+        if (walletPmId) {
+          confirmResult = await stripe.confirmCardPayment(res.clientSecret, { payment_method: walletPmId });
+        } else if (isCardMode) {
           const card = elements.getElement(CardElement);
           if (!card) throw new Error('Card details are incomplete.');
           confirmResult = await stripe.confirmCardPayment(res.clientSecret, {
@@ -383,7 +385,7 @@ const ClinicCheckoutForm = ({
     } catch (e: any) {
       setError(friendlyPaymentError(e.message, 'Something went wrong processing your payment.'));
       setProcessing(false);
-      return;
+      return false;
     }
 
     // ── 2. Register (retried — the card has already been charged) ───────────
@@ -427,6 +429,7 @@ const ClinicCheckoutForm = ({
       pending: !registered,
       bankProcessing,
     });
+    return true;
   };
 
   if (loadingAccount) {
@@ -627,6 +630,7 @@ const ClinicCheckoutForm = ({
       {/* Payment method */}
       <div className="bg-white border border-black/10 rounded-2xl p-6 space-y-4 shadow-sm">
         <h3 className="text-gray-900 font-semibold">Payment Method</h3>
+        <WalletPay amount={price.total} disabled={!canPayWallet} onPaymentMethod={handlePay} />
 
         {savedMethods.map((m) => (
           <button
@@ -709,7 +713,7 @@ const ClinicCheckoutForm = ({
       )}
 
       <button
-        onClick={handlePay}
+        onClick={() => handlePay()}
         disabled={!canPay}
         className="w-full py-4 bg-black hover:bg-gray-900 text-white font-bold rounded-xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
       >

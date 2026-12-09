@@ -14,6 +14,7 @@ import { registerVideoAnalysis } from '../services/videoAnalysis';
 import { ANALYSIS_COACHES, VIDEO_ANALYSIS, formatCents, quoteVideoAnalysis } from '../constants/videoAnalysis';
 import { friendlyPaymentError } from '../services/payment/paymentErrors';
 import { SIGN_IN_PATH } from '../constants/features';
+import WalletPay from '../components/payment/WalletPay';
 
 // Video analysis checkout. Buyers need a Next Star account (the film is
 // uploaded from it), so this page sits behind sign-in — there's no guest
@@ -155,12 +156,14 @@ const CheckoutForm = ({ onDone }: { onDone: (r: DoneResult) => void }) => {
   const isAchMode = selection === 'ach';
   const noneSelected = selection === '';
   const itemsReady = items.every((it) => it.coach) && resolved.every((p) => p.id);
-  const canPay =
-    !!stripe && !processing && !accountError && !loadingAccount && itemsReady && !!selection && (isCardMode ? cardComplete : true);
+  // Apple Pay / Google Pay need the order filled in, not a method picked below.
+  const canPayWallet = !!stripe && !processing && !accountError && !loadingAccount && itemsReady;
+  const canPay = canPayWallet && !!selection && (isCardMode ? cardComplete : true);
 
-  const handlePay = async () => {
+  /** Pays with the method picked below, or with a wallet's PaymentMethod. True once paid. */
+  const handlePay = async (walletPmId?: string): Promise<boolean> => {
     setError('');
-    if (!stripe || !elements || !canPay || !user) return;
+    if (!stripe || !elements || !(walletPmId ? canPayWallet : canPay) || !user) return false;
 
     setProcessing(true);
     const contactEmail = user.email || '';
@@ -177,7 +180,7 @@ const CheckoutForm = ({ onDone }: { onDone: (r: DoneResult) => void }) => {
     let paymentIntentId = '';
     let bankProcessing = false;
     try {
-      const savedBank = !isCardMode && !isAchMode
+      const savedBank = !walletPmId && !isCardMode && !isAchMode
         ? savedMethods.find((m) => m.stripePaymentMethodId === selection && m.kind === 'bank')
         : undefined;
       if (savedBank) {
@@ -191,7 +194,7 @@ const CheckoutForm = ({ onDone }: { onDone: (r: DoneResult) => void }) => {
         }
         bankProcessing = res.status === 'processing';
         paymentIntentId = paymentIntentIdFromSecret(res.clientSecret);
-      } else if (isAchMode) {
+      } else if (isAchMode && !walletPmId) {
         const res = await createPaymentIntent({
           amount: price.total, metadata,
           existingStripeCustomerId: stripeCustomerId || undefined,
@@ -229,7 +232,9 @@ const CheckoutForm = ({ onDone }: { onDone: (r: DoneResult) => void }) => {
         });
         if (!res.clientSecret) throw new Error('Could not initialize payment.');
         let confirmResult;
-        if (isCardMode) {
+        if (walletPmId) {
+          confirmResult = await stripe.confirmCardPayment(res.clientSecret, { payment_method: walletPmId });
+        } else if (isCardMode) {
           const card = elements.getElement(CardElement);
           if (!card) throw new Error('Card details are incomplete.');
           confirmResult = await stripe.confirmCardPayment(res.clientSecret, {
@@ -248,7 +253,7 @@ const CheckoutForm = ({ onDone }: { onDone: (r: DoneResult) => void }) => {
     } catch (e: any) {
       setError(friendlyPaymentError(e.message, 'Something went wrong processing your payment.'));
       setProcessing(false);
-      return;
+      return false;
     }
 
     // ── 2. Register (retried — the card has already been charged) ──
@@ -274,6 +279,7 @@ const CheckoutForm = ({ onDone }: { onDone: (r: DoneResult) => void }) => {
       pending: !registered,
       bankProcessing,
     });
+    return true;
   };
 
   if (loadingAccount) {
@@ -356,6 +362,7 @@ const CheckoutForm = ({ onDone }: { onDone: (r: DoneResult) => void }) => {
       {/* Payment method */}
       <div className="bg-white border border-black/10 rounded-2xl p-6 space-y-4 shadow-sm">
         <h3 className="text-gray-900 font-semibold">Payment Method</h3>
+        <WalletPay amount={price.total} disabled={!canPayWallet} onPaymentMethod={handlePay} />
         {savedMethods.map((m) => (
           <button
             key={m.stripePaymentMethodId}
@@ -416,7 +423,7 @@ const CheckoutForm = ({ onDone }: { onDone: (r: DoneResult) => void }) => {
       {error && <div className="p-4 bg-red-500/10 border border-red-500/30 rounded-lg text-red-700 text-sm">{error}</div>}
 
       <button
-        onClick={handlePay}
+        onClick={() => handlePay()}
         disabled={!canPay}
         className="w-full py-4 bg-black hover:bg-gray-900 text-white font-bold rounded-xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
       >

@@ -24,6 +24,7 @@ import {
   SavedPaymentMethod,
 } from '../../services/payment/paymentApi';
 import { friendlyPaymentError, blockedBankNotice } from '../../services/payment/paymentErrors';
+import WalletPay from '../../components/payment/WalletPay';
 
 const PROCESSING_FEE_RATE = 0.03; // 3% processing fee (matches mobile app)
 
@@ -201,21 +202,23 @@ const CheckoutForm = ({
   const markAllProcessing = () =>
     waitForBillsSettled(bills.map((b) => b.$id), ['processing', 'paid']);
 
-  const handlePay = async () => {
-    if (!user) return;
+  /** Pays with the method picked below, or with a wallet's PaymentMethod. True once paid. */
+  const handlePay = async (walletPmId?: string): Promise<boolean> => {
+    if (!user) return false;
     if (!stripe || !elements) {
       setError('Payment system is still loading. Please wait a moment and try again.');
-      return;
+      return false;
     }
     setError('');
     setProcessing(true);
+    let paid = false;
     try {
       // ── Saved BANK account ──────────────────────────────────────────────────
       // stripe.js can only confirm a us_bank_account it just collected, never a
       // previously saved one, so the backend creates AND confirms the intent
       // against the saved method (the ACH mandate is already on file).
       const savedBank =
-        isSavedMode
+        isSavedMode && !walletPmId
           ? savedMethods.find(
               (m) => m.stripePaymentMethodId === selection && m.kind === 'bank',
             )
@@ -244,20 +247,22 @@ const CheckoutForm = ({
         // ACH settles over days, so "processing" is the expected success here.
         if (res.status === 'succeeded') {
           await settlePaid('bank transfer');
+          paid = true;
           onPaid();
         } else if (res.status === 'processing') {
           await markAllProcessing();
+          paid = true;
           onProcessing();
         } else {
           throw new Error('The bank transfer could not be completed. Please try another method.');
         }
-        return;
+        return paid;
       }
 
       const clientSecret = await createIntent();
 
       // ── ACH / Direct Debit ──────────────────────────────────────────────────
-      if (isAchMode) {
+      if (isAchMode && !walletPmId) {
         const collect = await (stripe as any).collectBankAccountForPayment({
           clientSecret,
           params: {
@@ -279,22 +284,28 @@ const CheckoutForm = ({
 
         if (intent?.status === 'succeeded') {
           await settlePaid('bank transfer');
+          paid = true;
           onPaid();
         } else if (intent?.status === 'processing') {
           await markAllProcessing();
+          paid = true;
           onProcessing();
         } else if (intent?.status === 'requires_payment_method') {
           throw new Error('Bank account was not confirmed. Please try again.');
         } else {
+          paid = true;
           onProcessing();
         }
-        return;
+        return paid;
       }
 
-      // ── Card (saved or new) ─────────────────────────────────────────────────
+      // ── Card (wallet, saved or new) ─────────────────────────────────────────
       let confirmResult;
       let methodLabel = 'card';
-      if (isSavedMode) {
+      if (walletPmId) {
+        confirmResult = await stripe.confirmCardPayment(clientSecret, { payment_method: walletPmId });
+        methodLabel = 'wallet';
+      } else if (isSavedMode) {
         confirmResult = await stripe.confirmCardPayment(clientSecret, { payment_method: selection });
         methodLabel = savedMethods.find((m) => m.stripePaymentMethodId === selection)?.brand || 'card';
       } else {
@@ -313,16 +324,19 @@ const CheckoutForm = ({
       }
 
       await settlePaid(methodLabel);
+      paid = true;
       onPaid();
     } catch (e: any) {
       setError(friendlyPaymentError(e.message, 'Something went wrong processing your payment.'));
     } finally {
       setProcessing(false);
     }
+    return paid;
   };
 
-  const canPay =
-    !!stripe && !processing && total > 0 && !noneSelected && (isCardMode ? cardComplete : true);
+  // Apple Pay / Google Pay need only a total, not a method picked below.
+  const canPayWallet = !!stripe && !processing && total > 0;
+  const canPay = canPayWallet && !noneSelected && (isCardMode ? cardComplete : true);
 
   const payLabel = isAchMode ? `Pay ${formatMoney(total)} by bank` : `Pay ${formatMoney(total)}`;
 
@@ -435,6 +449,7 @@ const CheckoutForm = ({
       {/* Payment method */}
       <div className="bg-white border border-black/10 rounded-2xl p-6 space-y-4 shadow-sm">
         <h3 className="text-gray-900 font-semibold">Payment Method</h3>
+        <WalletPay amount={Math.round(total * 100)} disabled={!canPayWallet} onPaymentMethod={handlePay} />
 
         {blockedText && <p className="text-red-600 text-sm">{blockedText}</p>}
 
@@ -520,7 +535,7 @@ const CheckoutForm = ({
       )}
 
       <button
-        onClick={handlePay}
+        onClick={() => handlePay()}
         disabled={!canPay}
         className="w-full py-4 bg-black hover:bg-gray-900 text-white font-bold rounded-xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
       >

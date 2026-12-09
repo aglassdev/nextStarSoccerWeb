@@ -15,6 +15,7 @@ import { Camp, campForCheckout, campHasEnded } from '../constants/campsData';
 import { formatCents } from '../constants/videoAnalysis';
 import { friendlyPaymentError } from '../services/payment/paymentErrors';
 import { PAYMENTS_PATH, SIGN_IN_PATH } from '../constants/features';
+import WalletPay from '../components/payment/WalletPay';
 
 // Camp checkout (website). The app's FallCampScreen → CheckoutScreen flow:
 // parents pick which of their players are coming, everyone picks the group
@@ -202,13 +203,15 @@ const CheckoutForm = ({ camp, onDone }: { camp: Camp; onDone: (r: DoneResult) =>
   const noneSelected = selection === '';
   const quoteCurrent = !!quote && quoteKey === key && !quoting;
   const freeOrder = quoteCurrent && quote!.total === 0;
-  const canPay =
-    !!stripe && !processing && ready && quoteCurrent && blocked.length === 0 && !freeOrder &&
-    !!selection && (isCardMode ? cardComplete : true);
+  // Apple Pay / Google Pay need the order priced, not a method picked below.
+  const canPayWallet =
+    !!stripe && !processing && ready && quoteCurrent && blocked.length === 0 && !freeOrder;
+  const canPay = canPayWallet && !!selection && (isCardMode ? cardComplete : true);
 
-  const handlePay = async () => {
+  /** Pays with the method picked below, or with a wallet's PaymentMethod. True once paid. */
+  const handlePay = async (walletPmId?: string): Promise<boolean> => {
     setError('');
-    if (!stripe || !elements || !canPay || !user || !quote || !group) return;
+    if (!stripe || !elements || !(walletPmId ? canPayWallet : canPay) || !user || !quote || !group) return false;
 
     setProcessing(true);
     const contactEmail = user.email || '';
@@ -230,7 +233,7 @@ const CheckoutForm = ({ camp, onDone }: { camp: Camp; onDone: (r: DoneResult) =>
     let paymentIntentId = '';
     let bankProcessing = false;
     try {
-      const savedBank = !isCardMode && !isAchMode
+      const savedBank = !walletPmId && !isCardMode && !isAchMode
         ? savedMethods.find((m) => m.stripePaymentMethodId === selection && m.kind === 'bank')
         : undefined;
       if (savedBank) {
@@ -244,7 +247,7 @@ const CheckoutForm = ({ camp, onDone }: { camp: Camp; onDone: (r: DoneResult) =>
         }
         bankProcessing = res.status === 'processing';
         paymentIntentId = paymentIntentIdFromSecret(res.clientSecret);
-      } else if (isAchMode) {
+      } else if (isAchMode && !walletPmId) {
         const res = await createPaymentIntent({
           amount, metadata, appliedCoupon,
           existingStripeCustomerId: stripeCustomerId || undefined,
@@ -282,7 +285,9 @@ const CheckoutForm = ({ camp, onDone }: { camp: Camp; onDone: (r: DoneResult) =>
         });
         if (!res.clientSecret) throw new Error('Could not initialize payment.');
         let confirmResult;
-        if (isCardMode) {
+        if (walletPmId) {
+          confirmResult = await stripe.confirmCardPayment(res.clientSecret, { payment_method: walletPmId });
+        } else if (isCardMode) {
           const card = elements.getElement(CardElement);
           if (!card) throw new Error('Card details are incomplete.');
           confirmResult = await stripe.confirmCardPayment(res.clientSecret, {
@@ -301,7 +306,7 @@ const CheckoutForm = ({ camp, onDone }: { camp: Camp; onDone: (r: DoneResult) =>
     } catch (e: any) {
       setError(friendlyPaymentError(e.message, 'Something went wrong processing your payment.'));
       setProcessing(false);
-      return;
+      return false;
     }
 
     // ── 2. Register (retried — the card has already been charged) ──
@@ -325,6 +330,7 @@ const CheckoutForm = ({ camp, onDone }: { camp: Camp; onDone: (r: DoneResult) =>
       pending: !registered,
       bankProcessing,
     });
+    return true;
   };
 
   if (loadingAccount) {
@@ -523,6 +529,7 @@ const CheckoutForm = ({ camp, onDone }: { camp: Camp; onDone: (r: DoneResult) =>
       {!accountError && (
         <div className="bg-white border border-black/10 rounded-2xl p-6 space-y-4 shadow-sm">
           <h3 className="text-gray-900 font-semibold">Payment Method</h3>
+          <WalletPay amount={quoteCurrent ? quote!.total : 0} disabled={!canPayWallet} onPaymentMethod={handlePay} />
           {savedMethods.map((m) => (
             <button
               key={m.stripePaymentMethodId}
@@ -585,7 +592,7 @@ const CheckoutForm = ({ camp, onDone }: { camp: Camp; onDone: (r: DoneResult) =>
 
       {!accountError && (
         <button
-          onClick={handlePay}
+          onClick={() => handlePay()}
           disabled={!canPay}
           className="w-full py-4 bg-black hover:bg-gray-900 text-white font-bold rounded-xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
         >
