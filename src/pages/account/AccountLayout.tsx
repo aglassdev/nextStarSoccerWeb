@@ -2,6 +2,7 @@ import { Link, Outlet, useLocation } from 'react-router-dom';
 import Navigation from '../../components/layout/Navigation';
 import { AccountMenuButton, AccountSideMenu } from '../../components/layout/AccountSideMenu';
 import { AccountProvider } from './AccountContext';
+import AccountPagesOnly from '../../components/common/AccountPagesOnly';
 
 // The website's account pages (My Schedule, Payment Center, Video Analysis,
 // Inbox, Profile, My Family, Settings), opened from the person icon in the
@@ -9,10 +10,13 @@ import { AccountProvider } from './AccountContext';
 // screen. The site's top bar stays, and the account pages are listed down
 // the right side (behind a menu button on narrow screens). An opened video
 // analysis uses the full width, so the film fills the screen.
+// Coaches and admins only: parents and players are sent to their Payment
+// Portal (/user/payments).
 
 const AccountLayout = () => {
   const wide = /^\/account\/video-analysis\/[^/]+/.test(useLocation().pathname);
   return (
+    <AccountPagesOnly>
     <AccountProvider>
       <div className="min-h-screen bg-black">
         <Navigation />
@@ -31,6 +35,7 @@ const AccountLayout = () => {
         </div>
       </div>
     </AccountProvider>
+    </AccountPagesOnly>
   );
 };
 

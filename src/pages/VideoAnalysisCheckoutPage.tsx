@@ -15,6 +15,7 @@ import { ANALYSIS_COACHES, VIDEO_ANALYSIS, formatCents, quoteVideoAnalysis } fro
 import { friendlyPaymentError } from '../services/payment/paymentErrors';
 import { SIGN_IN_PATH } from '../constants/features';
 import WalletPay, { isWallet, type Wallet } from '../components/payment/WalletPay';
+import { useAccountAccess } from '../services/accountAccess';
 import MethodTiles from '../components/payment/MethodTiles';
 
 // Video analysis checkout. Buyers need a Next Star account (the film is
@@ -334,7 +335,7 @@ const CheckoutForm = ({ onDone }: { onDone: (r: DoneResult) => void }) => {
         </div>
 
         <p className="text-gray-500 text-xs mt-4">
-          You'll upload each game from your Dashboard whenever you're ready. Live video-call and in-person analysis
+          You'll upload each game in the Next Star app whenever you're ready. Live video-call and in-person analysis
           are requested in the Next Star app.
         </p>
 
@@ -439,6 +440,8 @@ const CheckoutForm = ({ onDone }: { onDone: (r: DoneResult) => void }) => {
 const VideoAnalysisCheckoutPage = () => {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
+  // Parents and players have no account pages on the website: film goes up in the app.
+  const accountPages = useAccountAccess() === 'full';
   const [done, setDone] = useState<DoneResult | null>(null);
 
   return (
@@ -472,19 +475,21 @@ const VideoAnalysisCheckoutPage = () => {
               Your film analysis will be ready within 7 days of uploading your video, we will notify you when it's ready.
             </p>
             <div className="text-gray-600 text-sm mb-8 max-w-md mx-auto space-y-2">
-              <p>Next step: upload your game film from Video Analysis on your Dashboard.</p>
+              <p>Next step: upload your game film from Video Analysis {accountPages ? 'on your Dashboard' : 'in the Next Star app'}.</p>
               <p>
                 {done.pending
                   ? "We received your payment and are finishing your order. If you don't get a confirmation email shortly, contact us and we'll sort it out."
                   : `${done.bankProcessing ? 'Your bank transfer is processing and typically clears in 3–5 business days. ' : ''}A confirmation email is on its way to ${done.email}.`}
               </p>
             </div>
-            <button
-              onClick={() => navigate('/account/video-analysis')}
-              className="px-8 py-3 bg-black hover:bg-gray-900 text-white font-semibold rounded-lg transition-colors"
-            >
-              Upload your film
-            </button>
+            {accountPages && (
+              <button
+                onClick={() => navigate('/account/video-analysis')}
+                className="px-8 py-3 bg-black hover:bg-gray-900 text-white font-semibold rounded-lg transition-colors"
+              >
+                Upload your film
+              </button>
+            )}
           </div>
         ) : (
           <>

@@ -18,7 +18,7 @@ import { resolveUserStripeContext } from '../../services/payment/paymentApi';
 import PaymentMethodsSection from './PaymentMethodsSection';
 import PaymentMethodRequiredModal from './PaymentMethodRequiredModal';
 import AutopayToggle from './AutopayToggle';
-import { PAYMENTS_PATH } from '../../constants/features';
+import { PORTAL_PATH } from '../../services/accountAccess';
 import PaymentCenter from '../account/payments/PaymentCenter';
 
 // ── Bill detail modal ──────────────────────────────────────────────────────────
@@ -208,7 +208,7 @@ const StandalonePaymentPortal = () => {
   const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
 
   const payBills = (billIds: string[]) => {
-    navigate(`${PAYMENTS_PATH}/checkout`, { state: { billIds } });
+    navigate(`${PORTAL_PATH}/checkout`, { state: { billIds } });
   };
 
   const pendingUnpaid = unpaidBills.filter((b) => b.status === 'pending');

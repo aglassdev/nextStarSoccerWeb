@@ -1,22 +1,31 @@
-import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useEffect, useRef } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
+import { account } from '../../services/appwrite';
+import { landingPathFor } from '../../services/accountAccess';
+import type { User } from '../../types';
 
-// Login page for the user Payment Portal. Styled after the admin login, but
-// open to ALL authenticated users (no email allow-list). On success the user
-// lands on /user/payments.
+// The website's one sign-in (styled after the admin login), open to every app
+// account. Someone sent here by a page (a checkout) goes back to it.
+// Otherwise parents and players land on the Payment Portal (/user/payments),
+// coaches on the coach dashboard and admins in the Account Center
+// (services/accountAccess.ts).
 const UserLoginPage = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const { login, loading, user, initialized } = useAuth();
   const navigate = useNavigate();
+  const from = (useLocation().state as any)?.from as string | undefined;
+  const checkingOut = !!from?.startsWith('/checkout');
+  const signingIn = useRef(false);
 
-  // Auto-redirect if already signed in
+  const goOn = async (u: User) => navigate(from || (await landingPathFor(u)), { replace: true });
+
+  // Already signed in: straight through.
   useEffect(() => {
-    if (!initialized) return;
-    if (user) navigate('/user/payments', { replace: true });
-  }, [user, initialized, navigate]);
+    if (initialized && user && !signingIn.current) goOn(user);
+  }, [user, initialized]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -25,10 +34,12 @@ const UserLoginPage = () => {
       setError('Please fill in all fields');
       return;
     }
+    signingIn.current = true;
     try {
       await login(email, password);
-      navigate('/user/payments');
+      await goOn((await account.get()) as unknown as User);
     } catch (err: any) {
+      signingIn.current = false;
       const msg = err.message || '';
       if (msg.toLowerCase().includes('fetch') || msg.toLowerCase().includes('network')) {
         setError('Cannot reach the server. Please try again in a moment.');
@@ -49,8 +60,10 @@ const UserLoginPage = () => {
             className="w-12 h-12 mx-auto mb-4 opacity-90"
             onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
           />
-          <h1 className="text-2xl font-bold text-white">Payment Portal</h1>
-          <p className="text-gray-400 mt-2 text-sm">Sign in to view and pay your bills</p>
+          <h1 className="text-2xl font-bold text-white">{checkingOut ? 'Sign in' : 'Payment Portal'}</h1>
+          <p className="text-gray-400 mt-2 text-sm">
+            {checkingOut ? 'Sign in to finish checking out' : 'Sign in to view and pay your bills'}
+          </p>
         </div>
 
         <div className="bg-[#111] rounded-lg shadow-xl p-6 md:p-8 border border-white/10">

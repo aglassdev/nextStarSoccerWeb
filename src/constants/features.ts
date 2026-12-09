@@ -1,8 +1,11 @@
-// Website accounts: sign in, the Account Center, the coach dashboard and
-// buying video analysis. Set to `import.meta.env.DEV` to keep them local only
-// (the live site then shows the Get Started menu and the /user payment portal).
+// Website accounts: the Account Center, the coach dashboard and buying video
+// analysis. Set to `import.meta.env.DEV` to keep them local only.
+// With them live, the account pages are still only for coaches and admins
+// (services/accountAccess.ts); parents and players have the /user Payment
+// Portal and the checkouts.
 export const ACCOUNTS_LIVE = true;
 
-/** Where signed-out visitors sign in, and where bills are paid. */
-export const SIGN_IN_PATH = ACCOUNTS_LIVE ? '/signin' : '/user';
-export const PAYMENTS_PATH = ACCOUNTS_LIVE ? '/account/payments' : '/user/payments';
+/** Where signed-out visitors sign in: the /user screen, for everyone. */
+export const SIGN_IN_PATH = '/user';
+/** The Account Center's Payment Center (coaches and admins). Parents and players use PORTAL_PATH. */
+export const PAYMENTS_PATH = '/account/payments';

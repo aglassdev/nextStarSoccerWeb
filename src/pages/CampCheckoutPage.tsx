@@ -14,7 +14,8 @@ import { CampGroup, CampQuote, quoteCamp, registerCamp } from '../services/campR
 import { Camp, campForCheckout, campHasEnded } from '../constants/campsData';
 import { formatCents } from '../constants/videoAnalysis';
 import { friendlyPaymentError } from '../services/payment/paymentErrors';
-import { PAYMENTS_PATH, SIGN_IN_PATH } from '../constants/features';
+import { SIGN_IN_PATH } from '../constants/features';
+import { PORTAL_PATH, useAccountAccess } from '../services/accountAccess';
 import WalletPay, { isWallet, type Wallet } from '../components/payment/WalletPay';
 import MethodTiles from '../components/payment/MethodTiles';
 
@@ -54,6 +55,8 @@ const CheckoutForm = ({ camp, onDone }: { camp: Camp; onDone: (r: DoneResult) =>
   const stripe = useStripe();
   const elements = useElements();
   const { user } = useAuth();
+  // Parents and players have no account pages on the website: they're sent to the app.
+  const accountPages = useAccountAccess() === 'full';
   const campId = camp.checkoutId!;
   const groups = camp.sessions.filter((s) => s.key);
 
@@ -108,7 +111,7 @@ const CheckoutForm = ({ camp, onDone }: { camp: Camp; onDone: (r: DoneResult) =>
           if (kids.length === 1) setChosen([kids[0].id]);
           if (kids.length === 0) {
             setAccountError(
-              "Parents can only register for camps once they've connected or set up their children's accounts. Add a player under My Family on your Dashboard, then come back.",
+              "Parents can only register for camps once they've connected or set up their children's accounts. Add a player under My Family in the Next Star app, then come back.",
             );
           }
         }
@@ -341,7 +344,7 @@ const CheckoutForm = ({ camp, onDone }: { camp: Camp; onDone: (r: DoneResult) =>
       {accountError && (
         <div className="p-4 bg-red-500/10 border border-red-500/30 rounded-lg text-red-700 text-sm">
           {accountError}
-          {isParent && children.length === 0 && (
+          {isParent && children.length === 0 && accountPages && (
             <>
               {' '}
               <Link to="/account/family" className="underline underline-offset-2">Go to My Family</Link>
@@ -510,7 +513,7 @@ const CheckoutForm = ({ camp, onDone }: { camp: Camp; onDone: (r: DoneResult) =>
       {blocked.some((p) => p.blocked.includes('outstanding balance')) && (
         <div className="p-4 bg-amber-500/10 border border-amber-500/30 rounded-lg text-amber-800 text-sm">
           An outstanding balance has to be paid before registering.{' '}
-          <Link to={PAYMENTS_PATH} className="underline underline-offset-2 font-medium">Go to the Payment Center</Link>
+          <Link to={PORTAL_PATH} className="underline underline-offset-2 font-medium">Go to the Payment Center</Link>
         </div>
       )}
 
@@ -614,6 +617,7 @@ const CampCheckoutPage = () => {
   const navigate = useNavigate();
   const { campId } = useParams<{ campId: string }>();
   const { user, logout } = useAuth();
+  const accountPages = useAccountAccess() === 'full';
   const [done, setDone] = useState<DoneResult | null>(null);
   const camp = campForCheckout(campId);
 
@@ -664,13 +668,13 @@ const CampCheckoutPage = () => {
             <p className="text-gray-600 text-sm mb-8 max-w-md mx-auto">
               {done.pending
                 ? "We received your payment and are finishing your registration. If you don't get a confirmation email shortly, contact us and we'll sort it out."
-                : `${done.bankProcessing ? 'Your bank transfer is processing and typically clears in 3–5 business days. ' : ''}A confirmation email is on its way to ${done.email}, and the sessions are on your schedule.`}
+                : `${done.bankProcessing ? 'Your bank transfer is processing and typically clears in 3–5 business days. ' : ''}A confirmation email is on its way to ${done.email}, and the sessions are on your schedule${accountPages ? '' : ' in the Next Star app'}.`}
             </p>
             <button
-              onClick={() => navigate('/account/schedule')}
+              onClick={() => navigate(accountPages ? '/account/schedule' : `/services/camps/${camp.slug}`)}
               className="px-8 py-3 bg-black hover:bg-gray-900 text-white font-semibold rounded-lg transition-colors"
             >
-              View your schedule
+              {accountPages ? 'View your schedule' : 'Back to the camp'}
             </button>
           </div>
         ) : (

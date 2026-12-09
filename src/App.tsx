@@ -13,8 +13,6 @@ import AlumniPage from './pages/AlumniPage';
 import ContactPage from './pages/ContactPage';
 import FAQPage from './pages/FAQPage';
 import StorePage from './pages/StorePage';
-import LoginPage from './pages/auth/LoginPage';
-import SignupPage from './pages/auth/SignupPage';
 import DashboardPage from './pages/DashboardPage';
 import EventsPage from './pages/EventsPage';
 import CalendarPage from './pages/CalendarPage';
@@ -40,7 +38,7 @@ import AdminLoginPage from './pages/admin/AdminLoginPage';
 import AdminDashboard from './pages/admin/AdminDashboard';
 import PlayerProfile from './pages/admin/PlayerProfile';
 import ParentProfile from './pages/admin/ParentProfile';
-import SignInPage from './pages/SignInPage';
+import AccountPagesOnly from './components/common/AccountPagesOnly';
 import UserLoginPage from './pages/user/UserLoginPage';
 import { ACCOUNTS_LIVE, SIGN_IN_PATH } from './constants/features';
 import AccountLayout from './pages/account/AccountLayout';
@@ -83,23 +81,16 @@ const AdminThemeRoot = () => {
   return null;
 };
 
-// Protected route wrapper
-const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
-  const { user, initialized } = useAuth();
+// The old /dashboard pages: coaches and admins only, like the Account Center.
+const ProtectedRoute = ({ children }: { children: React.ReactNode }) => (
+  <AccountPagesOnly>{children}</AccountPagesOnly>
+);
 
-  if (!initialized) {
-    return <LoadingScreen message="Initializing..." />;
-  }
+// The old sign-in addresses: everyone signs in on the /user screen now.
+const ToUserSignIn = () => <Navigate to="/user" replace state={useLocation().state} />;
 
-  if (!user) {
-    return <Navigate to="/login" replace />;
-  }
-
-  return <>{children}</>;
-}
-
-// Signed-in pages (Account Center, bill checkout) — anyone else goes to
-// /signin and comes back here afterwards.
+// Signed-in pages (Account Center, Payment Portal, checkouts) — anyone else
+// goes to the /user sign-in and comes back here afterwards.
 const UserProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const { user, initialized } = useAuth();
   const { pathname } = useLocation();
@@ -182,9 +173,10 @@ function AppRoutes() {
       <Route path="/scholarships/apply" element={<ScholarshipApplicationPage />} />
       <Route path="/coachapply" element={<CoachApplyPage />} />
 
-      {/* Auth routes */}
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/signup" element={<SignupPage />} />
+      {/* Old sign-in and sign-up addresses */}
+      <Route path="/login" element={<ToUserSignIn />} />
+      <Route path="/signup" element={<ToUserSignIn />} />
+      <Route path="/signin" element={<ToUserSignIn />} />
 
       {/* Protected dashboard routes */}
       <Route
@@ -202,20 +194,16 @@ function AppRoutes() {
         <Route path="profile" element={<ProfilePage />} />
       </Route>
 
-      {/* Sign in + Account Center (the /user portal lives in it). Local only for
-          now (constants/features.ts): the live site keeps the /user portal. */}
-      <Route path="/signin" element={ACCOUNTS_LIVE ? <SignInPage /> : <Navigate to="/user" replace />} />
-      <Route path="/user" element={ACCOUNTS_LIVE ? <Navigate to="/signin" replace /> : <UserLoginPage />} />
+      {/* Sign in (everyone) and the Payment Portal, the one account page parents
+          and players have. Coaches and admins go on to the Account Center, which
+          sends anyone else back to the Payment Portal (AccountLayout). */}
+      <Route path="/user" element={<UserLoginPage />} />
       <Route
         path="/user/payments"
         element={
-          ACCOUNTS_LIVE ? (
-            <Navigate to="/account/payments" replace />
-          ) : (
-            <UserProtectedRoute>
-              <PaymentPortalPage standalone />
-            </UserProtectedRoute>
-          )
+          <UserProtectedRoute>
+            <PaymentPortalPage standalone />
+          </UserProtectedRoute>
         }
       />
       <Route

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { PAYMENTS_PATH, SIGN_IN_PATH } from '../../constants/features';
+import { PORTAL_PATH } from '../../services/accountAccess';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Elements, CardElement, useStripe, useElements } from '@stripe/react-stripe-js';
 import { useAuth } from '../../contexts/AuthContext';
@@ -530,6 +531,9 @@ const CheckoutForm = ({
 const CheckoutPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  // Back to the Payment Center this was opened from: the /user Payment Portal
+  // (parents and players) or the Account Center's (coaches and admins).
+  const paymentsPath = location.pathname.startsWith('/user/') ? PORTAL_PATH : PAYMENTS_PATH;
   const { user, initialized } = useAuth();
 
   const billIds: string[] = (location.state as any)?.billIds || [];
@@ -545,7 +549,7 @@ const CheckoutPage = () => {
 
   useEffect(() => {
     if (!billIds.length) {
-      navigate(PAYMENTS_PATH, { replace: true });
+      navigate(paymentsPath, { replace: true });
       return;
     }
     (async () => {
@@ -581,7 +585,7 @@ const CheckoutPage = () => {
     <div className="min-h-screen bg-[#F4F2EE]">
       <header className="border-b border-black/10">
         <div className="max-w-2xl mx-auto px-4 md:px-6 py-4 flex items-center gap-3">
-          <button onClick={() => navigate(PAYMENTS_PATH)} className="text-gray-500 hover:text-gray-900 transition-colors">
+          <button onClick={() => navigate(paymentsPath)} className="text-gray-500 hover:text-gray-900 transition-colors">
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 19l-7-7 7-7" />
             </svg>
@@ -607,7 +611,7 @@ const CheckoutPage = () => {
                 : 'Your bank transfer is processing and typically clears in 3–5 business days. Your bill will be marked paid once the transfer settles.'}
             </p>
             <button
-              onClick={() => navigate(PAYMENTS_PATH)}
+              onClick={() => navigate(paymentsPath)}
               className="px-8 py-3 bg-black hover:bg-gray-900 text-white font-semibold rounded-lg transition-colors"
             >
               Return to Portal
@@ -621,7 +625,7 @@ const CheckoutPage = () => {
           <div className="space-y-4">
             <div className="p-4 bg-red-500/10 border border-red-500/30 rounded-lg text-red-700 text-sm">{error}</div>
             <button
-              onClick={() => navigate(PAYMENTS_PATH)}
+              onClick={() => navigate(paymentsPath)}
               className="px-6 py-2 border border-black/15 hover:border-black/40 text-gray-700 rounded-lg transition-colors"
             >
               Back to Portal
