@@ -104,7 +104,10 @@ interface WalletPayProps {
 
 /** The Apple Pay and Google Pay buttons, where the page's Pay button goes. */
 const WalletPay = ({ selection, amount, disabled, onPaymentMethod, onUnavailable }: WalletPayProps) => (
-  <>
+  // While no wallet is picked this takes no room, including the gap a page's
+  // spacing (space-y) would put above it, so the Pay button sits where it would
+  // without it.
+  <div className={isWallet(selection) ? '' : '!mt-0'}>
     {WALLETS.map((wallet) => (
       // Each in its own Elements group: one Express Checkout Element per group,
       // and the wallet needs the amount up front, while the page's card field
@@ -131,7 +134,7 @@ const WalletPay = ({ selection, amount, disabled, onPaymentMethod, onUnavailable
         />
       </Elements>
     ))}
-  </>
+  </div>
 );
 
 export default WalletPay;

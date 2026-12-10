@@ -385,11 +385,6 @@ const CheckoutForm = ({ onDone }: { onDone: (r: DoneResult) => void }) => {
           </div>
         )}
         {cardError && <p className="text-red-600 text-sm">{cardError}</p>}
-        {isAchMode && (
-          <p className="text-gray-600 text-sm">
-            You'll securely connect your bank to authorize this payment. Bank transfers typically clear in 3–5 business days.
-          </p>
-        )}
       </div>
 
       {error && <div className="p-4 bg-red-500/10 border border-red-500/30 rounded-lg text-red-700 text-sm">{error}</div>}

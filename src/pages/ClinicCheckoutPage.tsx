@@ -653,12 +653,6 @@ const ClinicCheckoutForm = ({
         )}
         {cardError && <p className="text-red-600 text-sm">{cardError}</p>}
 
-        {isAchMode && (
-          <p className="text-gray-600 text-sm">
-            You'll securely connect your bank to authorize this payment. Bank transfers typically
-            clear in 3–5 business days; you're registered as soon as the transfer is submitted.
-          </p>
-        )}
       </div>
 
       {error && (
