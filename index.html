@@ -2,6 +2,14 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <!-- The plain domain serves the site too, so its links keep their page:
+         this sends nextstarsoccer.com/<page> on to www with the same address.
+         (Appwrite's own domain redirect drops everything after the domain.) -->
+    <script>
+      if (location.hostname === 'nextstarsoccer.com') {
+        location.replace('https://www.nextstarsoccer.com' + location.pathname + location.search + location.hash);
+      }
+    </script>
     <!-- Tab icon: favicon.svg holds both balls and shows the black one on a
          light browser, the white one on a dark one (Chrome, Edge, Firefox).
          Chrome ignores media= on icon links, so it can't switch between two
