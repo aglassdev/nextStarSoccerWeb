@@ -28,7 +28,11 @@ import { friendlyPaymentError, blockedBankNotice } from '../../services/payment/
 import WalletPay, { isWallet, type Wallet } from '../../components/payment/WalletPay';
 import MethodTiles from '../../components/payment/MethodTiles';
 
-const PROCESSING_FEE_RATE = 0.03; // 3% processing fee (matches mobile app)
+// Processing fee, as in the app: 3% for cards and wallets, 1% for a bank
+// transfer (a bank entered now or a saved one). Until 12/20/2026 the website
+// charged 3% for banks too.
+const CARD_FEE_RATE = 0.03;
+const BANK_FEE_RATE = 0.01;
 
 interface LoadedBill extends Bill {
   items: BillItem[];
@@ -129,10 +133,13 @@ const CheckoutForm = ({
   };
 
   // ── Money math ──
+  const payingByBank =
+    selection === 'ach' || savedMethods.some((m) => m.stripePaymentMethodId === selection && m.kind === 'bank');
+  const feeRate = payingByBank ? BANK_FEE_RATE : CARD_FEE_RATE;
   const subtotal = useMemo(() => bills.reduce((s, b) => s + b.totalAmount, 0), [bills]);
   const lateFeeTotal = useMemo(() => bills.reduce((s, b) => s + b.lateFee, 0), [bills]);
   const baseAmount = Math.max(0, subtotal + lateFeeTotal - couponDiscount);
-  const processingFee = useMemo(() => Math.round(baseAmount * PROCESSING_FEE_RATE * 100) / 100, [baseAmount]);
+  const processingFee = useMemo(() => Math.round(baseAmount * feeRate * 100) / 100, [baseAmount, feeRate]);
   const total = baseAmount + processingFee;
 
   useEffect(() => {
@@ -425,7 +432,7 @@ const CheckoutForm = ({
             </div>
           )}
           <div className="flex justify-between text-sm">
-            <span className="text-gray-500">Processing fee (3%)</span>
+            <span className="text-gray-500">Processing fee ({payingByBank ? '1%' : '3%'})</span>
             <span className="text-gray-900">{formatMoney(processingFee)}</span>
           </div>
           <div className="flex justify-between text-lg font-bold pt-2 border-t border-black/10">
