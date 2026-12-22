@@ -4,9 +4,9 @@ import { fileURLToPath } from "node:url";
 
 // The two monthly statements, as PDFs:
 //  - hourlyStatement: a coach's sessions, pay for each, deductions, total
-//  - shareReport: Phillip Gyau's session share report for the month (the
-//    same layout as his quarterly reports: 50% / 30% summaries, then every
-//    session with gross revenue, costs, net revenue and what's collected)
+//  - shareReport: Phillip Gyau's session share report for the month
+//    (summaries for sessions he attended and didn't, then every session with
+//    gross revenue, costs, net revenue and what's collected)
 
 const ASSETS = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "assets");
 const printer = new PdfPrinter({
@@ -155,7 +155,7 @@ export function shareTotals(s) {
   return { att, miss, a, m, deductions, expected, collected, total: cents(collected - deductions), expectedTotal: cents(expected - deductions) };
 }
 
-const summaryBlock = (heading, rateLabel, sm) => {
+const summaryBlock = (heading, sm) => {
   const line = (label, pair, opts = {}) => [
     { text: label, fontSize: 9, margin: [0, 4, 0, 4], color: opts.cost ? "#555555" : INK, bold: !!opts.bold },
     { text: `${opts.cost ? "– " : ""}${money(pair[0])}`, fontSize: 9, alignment: "right", margin: [0, 4, 0, 4], color: opts.cost ? "#555555" : INK, bold: !!opts.bold },
@@ -169,12 +169,12 @@ const summaryBlock = (heading, rateLabel, sm) => {
     line("Facility hire", sm.fac, { cost: true }),
     ...(Math.abs(sm.other[0]) > 0.004 ? [line("Other session costs", sm.other, { cost: true })] : []),
     line("Session profit", sm.profit, { bold: true }),
-    line(`Phillip's share · ${rateLabel} of profit`, sm.share, { bold: true }),
+    line("Phillip's share", sm.share, { bold: true }),
   ];
   const last = body.length - 1;
   return {
     stack: [
-      { columns: [{ text: heading, font: "Wave", bold: true, fontSize: 11.5, width: "*" }, { text: `${rateLabel} · ${sm.n} session${sm.n === 1 ? "" : "s"}`, fontSize: 7.5, color: "#444444", alignment: "right", width: "auto", margin: [0, 3, 0, 0] }], margin: [0, 0, 0, 4] },
+      { columns: [{ text: heading, font: "Wave", bold: true, fontSize: 11.5, width: "*" }, { text: `${sm.n} session${sm.n === 1 ? "" : "s"}`, fontSize: 7.5, color: "#444444", alignment: "right", width: "auto", margin: [0, 3, 0, 0] }], margin: [0, 0, 0, 4] },
       {
         table: { widths: ["*", 62, 62], body },
         layout: {
@@ -220,7 +220,9 @@ const shareSessionTable = (heading, rows) => {
   ];
   return [
     { text: [{ text: heading, font: "Wave", bold: true, fontSize: 12 }, { text: `   ${rows.length} sessions · ${players} player check-ins`, fontSize: 8.5, color: MUTED }], margin: [0, 0, 0, 6] },
-    { table: { headerRows: 1, dontBreakRows: true, widths: [86, "*", 40, 56, 56, 56, 54], body }, layout: listLayout(), margin: [0, 0, 0, 16] },
+    // Costs is wide enough for its "admin 5% + coach + facility" line to sit
+    // on one line, clear of Net revenue
+    { table: { headerRows: 1, dontBreakRows: true, widths: [92, "*", 34, 56, 84, 56, 54], body }, layout: listLayout(), margin: [0, 0, 0, 16] },
   ];
 };
 
@@ -237,7 +239,7 @@ export function shareReport(s, prepared) {
       ],
       columnGap: 8, margin: [0, 0, 0, 16],
     },
-    { columns: [summaryBlock("Sessions attended", "50%", t.a), summaryBlock("Sessions not attended", "30%", t.m)], columnGap: 14 },
+    { columns: [summaryBlock("Sessions attended", t.a), summaryBlock("Sessions not attended", t.m)], columnGap: 14 },
   ];
   if ((s.deductions || []).length) {
     content.push(
@@ -249,7 +251,7 @@ export function shareReport(s, prepared) {
     );
   }
   content.push({ text: "", pageBreak: "after" });
-  content.push(...shareSessionTable("Sessions attended · 50%", t.att), ...shareSessionTable("Sessions not attended · 30%", t.miss));
+  content.push(...shareSessionTable("Sessions attended", t.att), ...shareSessionTable("Sessions not attended", t.miss));
   content.push({ text: `Figures as of ${prepared}.`, fontSize: 7.5, color: FAINT });
   return render(content);
 }
