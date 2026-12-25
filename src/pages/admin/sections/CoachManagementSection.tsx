@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Query } from 'appwrite';
-import { databases, databaseId, collections } from '../../../services/appwrite';
+import { databases, databaseId, collections, functions } from '../../../services/appwrite';
 
 interface CoachDoc {
   $id: string;
@@ -36,8 +36,13 @@ const CoachDetailPanel = ({
 
   const handleVerify = async () => {
     setVerifying(true);
-    await onVerifyToggle(coach.$id, !coach.isVerified);
-    setVerifying(false);
+    try {
+      await onVerifyToggle(coach.$id, !coach.isVerified);
+    } catch (e: any) {
+      alert(e?.message || 'Could not change verification. Please try again.');
+    } finally {
+      setVerifying(false);
+    }
   };
 
   const fmt = (iso: string) =>
@@ -241,8 +246,20 @@ const CoachManagementSection = () => {
 
   useEffect(() => { fetchCoaches(); }, []);
 
+  // Verifying a coach also gives their login the "coach" label (revoking takes
+  // it away). Labels can only be set server-side, so this goes through the
+  // staff-access function, which checks the caller is an administrator.
   const handleVerifyToggle = async (id: string, verified: boolean) => {
-    await databases.updateDocument(databaseId, collections.coaches, id, { isVerified: verified });
+    const res = await functions.createExecution(
+      'staff-access',
+      JSON.stringify({ action: 'verify-coach', coachId: id, verified }),
+      false,
+    );
+    let body: any = {};
+    try { body = JSON.parse(res.responseBody || '{}'); } catch { /* handled below */ }
+    if (res.status !== 'completed' || !body.success) {
+      throw new Error(body.error || 'Could not change verification. Please try again.');
+    }
     setCoaches(prev => prev.map(c => c.$id === id ? { ...c, isVerified: verified } : c));
     setSelectedCoach(prev => prev && prev.$id === id ? { ...prev, isVerified: verified } : prev);
   };
